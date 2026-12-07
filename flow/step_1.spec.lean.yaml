@@ -1,0 +1,113 @@
+title: lean4 specification format
+prompt: |-
+  * write a minimal human readable lean4 specification that a coding agent can use to implement the requested features
+  * keep it simple
+  * follow these 14 rules
+rules:
+  - number: 1
+    title: importable module
+    instruction: |-
+      * use `<Feature>.spec.lean` with a matching namespace
+      ! no `main`
+  - number: 2
+    title: configuration and its constraints first
+    instruction: |-
+      * declare aliases and configuration first with explicit constraints inside configuration field types
+      * declare other data structures and states next followed by behavior signatures and rules
+  - number: 3
+    title: records use structure
+    instruction: |-
+      * group related fields into small, clearly named types using `structure`
+  - number: 4
+    title: choices use inductive
+    instruction: |-
+      * represent alternatives such as scroll directions or reset states using `inductive`
+  - number: 5
+    title: settings belong in configuration
+    instruction: |-
+      * keep configuration abstract with named typed fields for limits, thresholds, and durations
+      * the implementation supplies configuration values
+      ! no default values in configuration fields
+      * put each configuration constraint inside its field type using `{value : DomainType // condition}`
+      * explicitly exclude zero with `0 < value` in field constraints where zero is invalid because `Nat` and its aliases include zero
+      * allow zero where it has a meaningful domain interpretation
+      * express relationships by referring to earlier fields such as `{value : Length // 0 < value ∧ value < maxItemsPerCollection.val}`
+      * use `.val` to access constrained field values in rules
+      ! no separate `ConfigConstraints` definition or additional constraint fields
+      * numeric constants may express validity boundaries or unit conversions rather than chosen settings
+      * behavior rules use the configured values directly
+      ! no silent correction of invalid configuration through clamping or fallback values inside behavior rules
+  - number: 6
+    title: rules use def and Prop
+    instruction: |-
+      * declare each rule as `def RuleName (inputs : InputType) : Prop :=`
+      * `Prop` means the definition expresses a logical requirement
+      * the body after `:=` defines that requirement without performing an application action
+  - number: 7
+    title: inputs are explicit and typed
+    instruction: |-
+      * use readable parameter names
+      * include units where relevant, such as `nowMs`
+  - number: 8
+    title: local let bindings inside def
+    instruction: |-
+      * inside the `def` body use `let name : DomainType := expression` to name intermediate calculations when helpful
+      * give every logical `let` binding an explicit `: Prop` using `let conditionName : Prop := condition`
+      * name every compound condition inside a rule with a descriptive `let conditionName : Prop := ...` binding
+      * place local `let` bindings before the final logical expression
+      * make the final rule a short readable combination of those names using logical operators
+      ! no nested compound conditions or long calculations in the final rule
+      * keep standalone simple rules and inline field constraints direct
+  - number: 9
+    title: logic expresses requirements
+    instruction: |-
+      * use `→` for “if … then”, `∧` for “and”, `∨` for “or”, and `∀` for “every”
+      * use `=` for equality, not assignment
+  - number: 10
+    title: keep definitions compact
+    instruction: |-
+      ! no blank lines inside a definition; one blank line between declarations
+      * an opening block comment must contain tags `<?why>`, `<?what>`, and `<?how>`
+      * put each tag directly before its short lowercase answer on the same line without punctuation
+      * immediately above each `def` add a single line block comment in the format `/-<proposition>short sentence-/`
+      * use one short lowercase sentence explaining the requirement without punctuation or braces
+      ! no other comments
+  - number: 11
+    title: specification only
+    instruction: |-
+      * include only types, signatures, declarative definitions, rules, and constraints
+      ! no application function implementations or proofs
+      * a `def … : Prop` defines a requirement; it does not implement application behavior
+      ! no tactics, proof placeholders, or verification scaffolding
+      * use dependent types only when they make a requirement easier to read
+  - number: 12
+    title: names explain their role
+    instruction: |-
+      * name the entity and its relevant state or stage
+      * use `collectionBeforePruning` / `collectionAfterPruning` instead of `loadedItems` / `retainedItems`, and `timingBefore` / `timingAfter` instead of bare `before` / `after`
+      * counts identify what is counted: `cachedItemCount`, `cachedCollectionCount`, `itemCountAfterPruning`
+      * boolean names state the condition: `moreItemsAvailable`, `fetchInProgress`
+      * rule names identify what they constrain: `ItemCountAfterPruning`
+      * use these names consistently; prefer the shortest name that makes the meaning explicit
+  - number: 13
+    title: specific meanings use abbrev
+    instruction: |-
+      * use `abbrev` to name specific domain meanings, especially reusable concepts
+      * declare aliases before the types and rules that use them
+      * use `abbrev Timestamp := Nat` for time points and use `Timestamp` consistently in fields, parameters, lists, and local bindings
+      * an alias names a meaning without introducing a distinct type or extra constraints
+      * use `abbrev Msec := Nat` for durations in milliseconds
+      * use `abbrev Length := Nat` for item and collection counts
+      * use `abbrev Percent := Nat` for percentages
+      ! no bare generic types where a specific domain meaning should be named
+  - number: 14
+    title: token limit and subdomain boundaries
+    instruction: |-
+      * keep each `*spec.lean` draft below 2500 tokens measured with `o200k_base`
+      * reserve 500 tokens for corrections during human review with a hard ceiling of 3000 tokens per file
+      ! no use of the review buffer for initial drafting
+      * count the complete file including imports comments and whitespace
+      * if the spec cannot fit without losing requirements or readability split it into separate importable files by subdomain
+      * keep every resulting file within the same token limit and preserve dependencies through imports
+      * advise the human operator when a split is needed and explain the subdomain boundaries and resulting files
+      ! no omitted requirements or cryptic names just to meet the token limit
