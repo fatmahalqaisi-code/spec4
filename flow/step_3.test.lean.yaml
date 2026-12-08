@@ -27,6 +27,7 @@ rules:
     title: TOML fixtures
     instruction: |-
       * store fixtures under `fixtures/<Module>/` as `.toml` files
+      * store inline JSON payloads as text in TOML literal strings such as `input = '{"id": 1}'`
       * include case identifiers inputs initial state ordered actions and expected outcomes
       * derive fixture expectations from steps 1 and 2
   - number: 5
