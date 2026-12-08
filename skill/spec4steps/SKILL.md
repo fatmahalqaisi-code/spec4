@@ -32,6 +32,7 @@ ask for stage when missing
 - resolve artifact paths against target project and preserve module identity across stages
 - report missing or contradictory inputs without inventing upstream artifacts
 - generate requested stages only without editing prompt templates or installed skills
+- create only requested module artifacts — no extra modules files or alternative versions
 
 ## s5 isolation
 

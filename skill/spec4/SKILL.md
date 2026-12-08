@@ -24,12 +24,12 @@ explain proposed change and unresolved requirements briefly
 
 ## html guide
 
-- create standalone offline html and return its file link
+- save standalone offline guide as `spec4-guides/<Module>/<Module>.<stage>.guide.html` outside spec4 repository and return its file link
 - order content as explanation code by file verification notes and handoff prompts
 - show exact repository-relative filepath and language on each code widget — mark missing files `(new file)`
-- specify whether code creates replaces or inserts content and identify insertion location
-- provide complete syntax-highlighted snippets with working copy buttons and selectable text — no diff markers line numbers or omitted implementation
-- escape code as text so displayed snippets cannot execute
+- show complete proposed file contents split into ordered `part n/N` blocks with copy buttons
+- concatenating copied parts must rebuild each file exactly including whitespace — no overlap omissions or labels inside copied code
+- render syntax-highlighted code as static escaped `<pre><code>` — javascript only for copy buttons
 - keep explanation outside copied code and label intentional declaration blueprints as non-compilable
 
 ## handoff prompts

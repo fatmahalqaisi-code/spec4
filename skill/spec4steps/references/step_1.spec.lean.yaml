@@ -7,7 +7,8 @@ rules:
   - number: 1
     title: importable module
     instruction: |-
-      * use `<Module>.spec.lean` with a matching namespace
+      * generate exactly one `<Module>.spec.lean` per requested module with a matching namespace
+      ! no additional spec files submodules or alternative versions
       * `<Module>` is the named unit of scope with a public boundary; preserve its identity across all five steps
       * identify its kind scope and integration boundary in the opening comment
       * a microservice is a scoped HTTP(S) server hosted on localhost or a remote host
@@ -16,7 +17,7 @@ rules:
       * a plugin integrates with a UI GUI or TUI
       * an osapp is an OS-specific tool wrapper application or browser-specific extension
       ! no assumption that every module is an HTTP service
-      * keep those interfaces as the single source of domain declarations and import them into the specification rule modules
+      * keep module domain declarations and specification rules together in this file
       * express abstract behavior signatures as capability structure fields or explicit function parameters
       ! no `main`
   - number: 2
@@ -118,14 +119,13 @@ rules:
       * reserve 500 tokens for corrections during human review with a hard ceiling of 3000 tokens per file
       ! no use of the review buffer for initial drafting
       * count the complete file including imports comments and whitespace
-      * if the spec cannot fit without losing requirements or readability suggest splitting it into separate importable files by subdomain
-      * keep every resulting file within the same token limit and preserve dependencies through imports
-      * advise the human operator when a split is needed and explain the subdomain boundaries and resulting files
+      * if requested content cannot fit report the size conflict for human resolution
+      ! no automatic splitting or extra files to bypass the limit
       ! no omitted requirements or cryptic names just to meet the token limit
   - number: 15
     title: pure code and io sections
     instruction: |-
-      * every generated Lean file including shared interface modules must contain `/- Pure code -/` followed by `/- IO -/`
+      * every generated Lean file must contain `/- Pure code -/` followed by `/- IO -/`
       * put aliases configuration data structures pure signatures and declarative rules in the Pure code section
       * put effectful capability signatures in the IO section with effects explicit in their types
       * keep both separators even when one section has no declarations
