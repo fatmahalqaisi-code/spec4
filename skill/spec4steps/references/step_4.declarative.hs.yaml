@@ -1,0 +1,147 @@
+title: haskell declaration blueprint format
+prompt: |-
+  * generate non-compilable `*._.hs` declaration blueprints from the approved step 1 specification and step 2 contract
+  * steps 1 and 2 are authoritative; step 3 is only for runtime verification and must not supply implementation behavior
+  * step 5 copies each blueprint one-to-one into its matching `.hs` implementation file and fills in the bodies
+  * preserve constraints in types where possible and make remaining validation boundaries explicit
+  * keep PureScript as close to Haskell as its native type and effect systems permit
+  * use flat declarations and short comments to separate pure code and IO
+  * follow these 15 rules
+rules:
+  - number: 1
+    title: non-compilable one-to-one blueprints
+    instruction: |-
+      * name each blueprint `<Feature>._.hs` and its intended step 5 implementation `<Feature>.hs`
+      * keep the intended module name namespace relative path and explicit export list
+      * keep blueprints outside compiled source roots and exclude them from build inputs
+      * declare types constructors constraints public functions and planned private helper signatures without implementation bodies
+      * standalone value signatures without bindings are intentional and make these files non-compilable blueprints
+      ! no dummy bodies typed holes undefined values or foreign imports added merely to make a blueprint compile
+      ! no direct Lean imports or application entry point unless steps 1 and 2 require that entry point
+  - number: 2
+    title: pure code and io sections
+    instruction: |-
+      * every generated Haskell blueprint must contain `-- pure code.` followed by `-- io.`
+      * put domain types validation results constraints and pure signatures in the pure code section
+      * put effectful signatures transport boundaries and exceptional FFI declarations in the io section
+      * use `IO` for concrete effects and preserve effect constraints in polymorphic capability signatures
+      * keep both separators even when one section has no declarations
+      * separate these sections inside each file rather than creating Pure or IO folders or parallel Pure and IO modules
+      * any exceptional foreign companion file uses `// pure code.` and `// io.`
+      ! no effect hidden in a pure signature
+  - number: 3
+    title: domain types preserve meanings
+    instruction: |-
+      * use `data` for alternatives and records and `newtype` for distinct identifiers units and validated values
+      * use a type synonym only when interchangeability is intentional
+      * keep missing null empty success and failure states distinct wherever step 2 distinguishes them
+      * preserve numeric ranges rather than replacing unbounded Lean naturals with unchecked machine integers
+      ! no generic strings integers or booleans where they erase a domain distinction
+  - number: 4
+    title: constraints stay with the data
+    instruction: |-
+      * represent step 1 and step 2 constraints in field types constructors indices or validation result types
+      * hide constructors for constrained values and expose typed validation capabilities returning `Either ValidationError ValidatedValue`
+      * separate raw wire schemas from validated domain schemas
+      * retain relationships between configuration values and the values validated against them
+      ! no defaults clamping unchecked constructors or raw setters that bypass an invariant
+  - number: 5
+    title: typeclasses describe required capabilities
+    instruction: |-
+      * use typeclasses for coherent capabilities or lawful operations genuinely shared by multiple types
+      * give every method an explicit signature with only the constraints it requires
+      * distinguish pure methods from effectful methods through their result types
+      * retain specification laws as obligations covered by step 3 because a class declaration alone does not prove its laws
+      ! no instance implementations or blanket instances that erase required distinctions
+  - number: 6
+    title: datakinds and kind signatures
+    instruction: |-
+      * for Haskell use `DataKinds` to promote finite domain states modes or transport choices when an index prevents invalid combinations
+      * use `KindSignatures` to state the kinds of indexed parameters explicitly
+      * preserve distinctions such as validated versus raw or localhost HTTP versus remote HTTPS when required
+      * enable only the GHC extensions used by the declarations
+      ! no phantom label presented as evidence of validation without a controlled construction boundary
+  - number: 7
+    title: gadts encode valid relationships
+    instruction: |-
+      * for Haskell use `GADTs` when constructors must relate input output state or protocol indices
+      * encode legal transitions and request-specific response types so invalid combinations cannot be constructed through the public API
+      * keep each constructor and its type signature short and explicit
+      * preserve configuration provenance with an index or witness when a validated value depends on a particular configuration
+      ! no arbitrary coercions or unnecessary type-level machinery for unconstrained data
+  - number: 8
+    title: runtime validation is explicit
+    instruction: |-
+      * identify constraints enforced statically and constraints checked at parsing validation or execution boundaries
+      * use typed smart-constructor capabilities for runtime numeric bounds cross-field relationships and external input validation
+      * carry validated values or evidence to downstream signatures so consumers cannot silently lose the constraint
+      * retain unencoded behavioral requirements as explicit step 3 integration obligations
+      ! no claim that Haskell types prove every Lean proposition
+      ! no weakening of a constraint because it cannot be expressed directly in the target type system
+  - number: 9
+    title: signatures to fill in during step 5
+    instruction: |-
+      * write explicit top-level value signatures for every function that step 5 must implement
+      * retain class methods and capability record fields when they express the specified interface
+      * declare every planned private helper at top level so the future implementation can remain flat
+      * include configuration dependencies and typed input output and error results
+      * leave all function and instance bodies absent rather than replacing them with stubs
+      * include each helper's signature in the same blueprint as its intended implementation
+      ! no requirement for these blueprints to compile and no changes to signatures merely to satisfy a compiler
+  - number: 10
+    title: io signatures preserve api contracts
+    instruction: |-
+      * represent each effectful operation with typed request response and error signatures
+      * preserve endpoint methods paths parameter locations serialization boundaries and localhost HTTP or remote HTTPS configuration
+      * keep transport failures distinct from domain rejections and preserve retry timeout and idempotency obligations
+      * use top-level signatures capability record fields or class methods for effectful operations and leave their bodies absent
+      ! no HTTP client database retry loop or application handler implementation
+  - number: 11
+    title: shared haskell-like style
+    instruction: |-
+      * use small algebraic data types newtypes curried signatures and descriptive domain names
+      * keep corresponding Haskell and PureScript declarations aligned in module responsibility operation names parameter order and result meaning
+      * prefer the common functional style while retaining native record kind role and effect syntax where required
+      * use declaration order that supports later flat named computation steps
+      * if a design has an established role such as MVVM MVC or an API boundary identify that role in a short comment
+      ! no architecture folders or extra abstraction layers introduced merely to express a pattern
+      ! no Haskell syntax copied into PureScript when its compiler does not support it
+  - number: 12
+    title: native ffi is exceptional
+    instruction: |-
+      * use FFI only when a required capability is unavailable through an appropriate existing Haskell interface
+      * declare a narrow typed boundary with its reason ownership lifetime encoding error and effect obligations
+      * prefer a C ABI for native calls and expose C++ through an explicit C-compatible wrapper
+      * keep raw foreign representations separate from validated domain values
+      * declare required companion boundaries so step 5 can implement them without changing the Haskell interface
+      ! no foreign implementation bodies or FFI used to bypass constraints
+  - number: 13
+    title: short comments and flat declarations
+    instruction: |-
+      * use an opening `{- ... -}` block with short `<?why>` `<?what>` and `<?how>` answers
+      * keep prose comments mostly lowercase with normal punctuation and retain case only when domain names acronyms or identifiers require it
+      * use short tagged comments such as `{-<signature>validate the request.-}` or `{-<constraint>keep retries within the configured limit.-}`
+      * use `{-<contract>{input} -> {output}-}` for concise API examples with concrete relevant values
+      * allow `...` inside arrays or `*` or `_` only for trivial placeholders in comments
+      * name established roles in short comments such as `-- mvvm: view model.` `-- mvc: controller.` or `-- api: request boundary.` when applicable
+      * keep all declarations at top level with one blank line between declarations and none inside a declaration
+      ! no long explanations external style-example references URLs or nested declaration scaffolding
+  - number: 14
+    title: authoritative constraints and implementation handoff
+    instruction: |-
+      * steps 1 and 2 jointly constrain every declaration and take precedence over the blueprint or any test expectation
+      * record each upstream constraint against its type validation signature or observable runtime obligation using short comments
+      * use step 3 only to verify runtime behavior later and never to infer new product rules or fixture-specific behavior
+      * step 5 must copy the module types constructors signatures constraints exports declaration order and section comments one-to-one before adding bodies
+      * if a necessary helper or constraint is missing correct the blueprint from steps 1 and 2 before implementation instead of silently changing its shape in step 5
+      ! no business logic instance bodies assumptions that waive validation or silent resolution of contradictory upstream requirements
+  - number: 15
+    title: size and blueprint review
+    instruction: |-
+      * keep each generated blueprint draft below 2500 tokens measured with `o200k_base` including comments and whitespace
+      * reserve 500 tokens for human review with a hard ceiling of 3000 tokens per blueprint
+      * plan any split by coherent domain before implementation and preserve one blueprint per implementation module
+      * review declaration syntax names dependencies exports kinds roles and constraint coverage against steps 1 and 2
+      * verify that every intended implementation operation has a signature and that there are no function bodies
+      * deliberately do not compile the blueprints; step 5 compiles and verifies the completed implementations
+      ! no claim that a non-compilable blueprint passed a build or that test data establishes its requirements
