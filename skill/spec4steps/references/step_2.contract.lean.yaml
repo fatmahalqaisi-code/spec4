@@ -1,7 +1,7 @@
 title: lean4 module contract format
 prompt: |-
   * write `<Module>.contract.lean` from step 1 specification
-  * follow these 6 rules
+  * follow these 7 rules
 rules:
   - number: 1
     title: purpose and public interface
@@ -14,7 +14,7 @@ rules:
     instruction: |-
       * import all types data structures schemas and aliases from step 1 specification
       ! no reinvention or duplication of data structures and schemas
-      * if a required declaration is missing update step 1 first
+      * if a required declaration is missing propose an update to step 1 first
   - number: 3
     title: interface constraints and limitations
     instruction: |-
@@ -24,9 +24,9 @@ rules:
   - number: 4
     title: explicit boundary and transport
     instruction: |-
-      * specify the actual boundary: public calls host interfaces or FFI as applicable
+      * use HTTP/HTTPS terminal commands and browser runtime checks as interfaces where applicable
       * for HTTP explicitly state `localhost HTTP` or `remote HTTPS`
-      * specify endpoint methods paths parameter locations and response statuses using imported schemas
+      * use schemas imported from step 1
   - number: 5
     title: input and output examples
     instruction: |-
@@ -39,3 +39,10 @@ rules:
       * follow code style from `step_1.spec.lean.yaml` including flat named `let` bindings and pure code and IO comment sections
       * use rule 5 contract examples in place of step 1 proposition comments
       * follow the mandatory `max size rule` in `step_1.spec.lean.yaml` rule 14
+  - number: 7
+    title: interface details
+    instruction: |-
+      * specify public calls host interfaces and FFI where applicable
+      * for HTTP specify endpoint methods and paths
+      * identify parameter locations: path query headers or body
+      * specify response statuses for success and failure
