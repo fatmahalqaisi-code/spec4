@@ -1,152 +1,53 @@
 title: haskell implementation format
 prompt: |-
-  * generate compilable `.hs` implementations one-to-one from the matching step 4 `*._.hs` blueprints
-  * steps 1 and 2 are the primary constraints and govern all implementation behavior
-  * use step 3 only for runtime verification without cheating and copy step 4 declarations before filling in their bodies
-  * keep PureScript as close to Haskell as its native language permits
-  * use flat named let steps short comments and pure code and IO sections inside each file
-  * follow these 15 rules
+  * generate executable `<Module>.hs` from `<Module>._.hs`
+  * follow these 6 rules
 rules:
   - number: 1
-    title: source authority and precedence
+    title: implement steps 1 and 2
     instruction: |-
-      * implement the behavior and constraints defined by step 1 and the schemas inputs outputs and boundaries defined by step 2
-      * retain the module kind scope and declared library host FFI or transport boundary without adding an unrequested server
-      * treat steps 1 and 2 as jointly authoritative and report contradictions between them rather than choosing whichever is easier
-      * use step 3 only for runtime verification and never as a source of behavior or fixture-derived rules
-      * copy step 4 as the declaration blueprint and preserve it unless it contradicts steps 1 or 2
-      * resolve any conflict in the upstream specification contract or blueprint before implementing the affected behavior
-      ! no new requirements inferred from examples existing test expectations or implementation convenience
+      * implement behavior constraints and interfaces defined by steps 1 and 2
+      ! no invented behavior or weakened constraints
   - number: 2
-    title: enforce the original constraints
+    title: declarations and internal helpers
     instruction: |-
-      * implement every step 1 invariant and step 2 validation requirement at the declared boundary
-      * preserve constrained constructors state parameters configuration provenance and checked conversions
-      * enforce runtime constraints that the type system cannot establish before returning a validated value
-      * consume explicit configuration instead of inventing default limits thresholds durations or retry settings
-      ! no weakened types unsafe coercions unchecked unwraps silent clamping or fallback values that change the approved rules
+      * copy step 4 declarations and signatures one-to-one then fill implementation bodies
+      * allow new internal pure helper functions for readability simplicity and composition
+      * give helpers explicit signatures and descriptive names at top level
+      * use descriptive domain types instead of bare JSON Value Text or generic primitives in signatures and structures
+      * reuse domain aliases from step 4; propose missing domain types upstream
+      * preserve newtype and constrained types where aliases alone cannot enforce required distinctions
+      ! no silent changes to public interfaces domain schemas or copied signatures
   - number: 3
-    title: one blueprint becomes one implementation
+    title: explicit configuration and constants
     instruction: |-
-      * map each `<Module>._.hs` blueprint to exactly one `<Module>.hs` implementation
-      * preserve the intended module name relative module path exports types constructors kinds roles constraints and function signatures
-      * copy declaration order and section comments then add the missing value function and required instance bodies
-      * retain the blueprint unchanged as a separate non-compilable artifact excluded from build inputs
-      * add only the imports needed by the implementation without changing the declared public interface
-      * if a new helper type signature or module is necessary correct step 4 from steps 1 and 2 first and regenerate the matching implementation
-      ! no merging splitting renaming or redesigning blueprint modules during implementation
+      * keep configuration and domain constants in dedicated structures declared in step 4
+      * reference values through descriptive names
+      ! no magic strings numbers or hidden defaults
   - number: 4
-    title: step 3 is runtime verification only
+    title: simple explicit code and IO
     instruction: |-
-      * run the unchanged step 3 integration tests against the same completed implementation used by ordinary callers
-      * use failures to locate a violated step 1 or step 2 requirement rather than learning product behavior from expected fixture outputs
-      * preserve the public declaration-only test boundary and keep production code independent of the test suite
-      * use declared dependency injection only for controlled external boundaries while retaining the real implementation under test
-      ! no imports or reads of test fixtures expected results test case identifiers or assertion helpers from implementation code
-      ! no hardcoded test answers test-mode branches skipped validation mocked system under test or success paths triggered by fixture detection
-      ! no weakening modifying disabling or deleting tests assertions fixtures or coverage requirements to make the implementation pass
+      * use flat let-like steps with properly named variables
+      * keep internal helpers pure with explicit signatures and named `let` steps
+      * keep helpers at top level and final expressions short
+      * use `do` only inside public IO interface functions including main
+      * sequence effects there with named `<-` bindings and use `let` for pure calculations
+      * keep main minimal: load configuration initialize dependencies and call public IO functions
+      * keep domain logic in pure functions
+      ! no business rules validation logic or large workflows inside main
+      ! no hiding effect sequencing in helpers or operator chains
+      * preserve pure code and IO comment sections
+      * follow step 1 naming style and mandatory max size rule
   - number: 5
-    title: complete implementations without stubs
+    title: executable output
     instruction: |-
-      * fill every declared value function and required instance body with behavior justified by steps 1 and 2
-      * keep every top-level helper within the signatures already planned in step 4
-      * preserve the module's public surface and make all paths return or raise only the specified outcomes
-      * report missing dependencies or unresolved requirements rather than fabricating an implementation
-      ! no typed holes TODO bodies undefined values deliberate crashes empty handlers or constant-success stand-ins
-      ! no changes to step 4 declarations hidden inside an implementation patch
+      * complete all declared bodies without stubs
+      * build `.hs` implementations while excluding `*._.hs` blueprints
+      * report build failures or missing dependencies
   - number: 6
-    title: verify declarations build and runtime
+    title: verification and report
     instruction: |-
-      * follow the mandatory `max size rule` in `step_1.spec.lean.yaml` rule 14
-      * compare every completed module against its blueprint and check the one-to-one file mapping and unchanged declarations
-      * build the completed `.hs` implementation with the repository's actual Haskell toolchain and dependencies while excluding `*._.hs` blueprints
-      * verify steps 1 and 2 constraint coverage independently of whether the tests happen to pass
-      * run step 3's composite user falls and edge integration categories with their TOML fixtures against the configured boundaries
-      * run relevant foreign integration and linkage checks when FFI is present
-      * report build results runtime results and uncovered obligations separately and identify any check that could not run
-      * keep code compact through named steps and planned helpers; if a module needs splitting revise step 4 first instead of breaking the one-to-one mapping
-      ! no claim of runtime correctness from a successful build alone and no omitted behavior to satisfy a size target
-  - number: 7
-    title: pure implementations follow the model
-    instruction: |-
-      * implement state transitions calculations encoders decoders and validation from their upstream requirements
-      * keep input state and output state names explicit and preserve the declared domain units
-      * make parsing rejection and partial operations total through the declared error or optional result types
-      * leave data unchanged on rejected operations when required by the specification or contract
-      ! no business behavior copied from fixture values or foreign side effects hidden in an encoder or validator
-  - number: 8
-    title: io implements the declared contract
-    instruction: |-
-      * implement the copied request response error and capability signatures without changing their meaning
-      * preserve public function signatures host interactions lifecycle authentication and authorization requirements where applicable
-      * for HTTP boundaries preserve methods paths parameter locations headers and body schemas
-      * when HTTP is part of the module contract explicitly use its localhost HTTP or remote HTTPS boundary and reject configuration that violates its transport constraints
-      * perform real boundary validation serialization and response decoding
-      * keep concrete effects in `IO` and satisfy any declared polymorphic effect capabilities without unsafe escapes
-      ! no fake successful responses transport downgrade or untyped error escape that bypasses the contract
-  - number: 9
-    title: errors remain meaningful
-    instruction: |-
-      * preserve the declared distinction between malformed input validation failure authorization failure domain rejection and transport failure
-      * return the exact typed outcome and observable state change required by step 2
-      * carry enough domain context to diagnose a failure without exposing secrets or changing the response schema
-      * let unexpected failures follow the declared boundary policy instead of converting them into success
-      ! no new error variants silent empty results or catch-all defaults introduced merely to simplify the body
-  - number: 10
-    title: bounded recovery and resource lifetime
-    instruction: |-
-      * implement only the specified fallback retry timeout idempotency ordering and concurrency policies
-      * derive retry limits delays and deadlines from validated configuration and preserve duplicate request semantics
-      * make resource acquisition release subscriptions cancellation and cleanup explicit at the effect boundary
-      * ensure cleanup also occurs on failure and cancellation when required by the contract
-      * preserve specified state invariants after partial failures and concurrent operations
-      ! no arbitrary sleeps unlimited retries swallowed failures or undocumented recovery behavior
-  - number: 11
-    title: ffi remains exceptional
-    instruction: |-
-      * implement only foreign boundaries already justified and declared in step 4
-      * preserve the declared C ABI and any C-compatible wrapper for required C++ code
-      * handle ownership resource lifetime encoding and error conversion explicitly
-      * validate foreign results before constructing constrained domain values
-      * apply the same flat named-step style to foreign code using native immutable bindings where the language has no `let` equivalent
-      ! no domain business logic moved into C or C++ to evade the Haskell interface or unsafe effects disguised as pure calls
-  - number: 12
-    title: flat named computation steps
-    instruction: |-
-      * express each meaningful pure computation and compound condition as a clearly named local `let` binding in dependency order
-      * give local bindings explicit domain types when they clarify meaning and preserve units
-      * keep the final expression a short return of the named result or a simple combination of named conditions
-      * use shallow case analysis and the top-level helpers already declared in the blueprint for complex branches
-      * name effectful actions with `let` when helpful and sequence their results with named `<-` bindings in `do`; `let` alone does not execute an effect
-      * use `let` for pure intermediates inside `do` and normal sequencing for actions with no useful result
-      ! no nested helper definitions where blocks deep case trees long operator pipelines or chains of inline calculations
-      ! no single-letter intermediates unless the domain convention requires them
-  - number: 13
-    title: pure code and io stay in the same file
-    instruction: |-
-      * preserve `-- pure code.` and `-- io.` as the two section separators in every implementation file
-      * keep domain transformations validation and deterministic calculations in the pure code section
-      * put network filesystem clocks randomness subscriptions mutable references and foreign boundary effects in the io section
-      * keep both separators even when one section is empty
-      * use comments for this separation rather than Pure or IO folders or parallel Pure and IO modules
-      * use `// pure code.` and `// io.` in any required foreign companion file
-      ! no hidden effects in pure helpers
-  - number: 14
-    title: shared haskell-like functional style
-    instruction: |-
-      * use algebraic data types newtypes curried functions explicit signatures and direct pattern matching
-      * keep module responsibilities domain names parameter order and result meanings aligned across Haskell and PureScript implementations when both exist
-      * preserve the blueprint's typeclasses DataKinds GADTs KindSignatures and any required role annotations
-      * keep corresponding PureScript implementations structurally similar while respecting their native effects and runtime semantics
-      * use only language extensions required by the copied declarations or their correct implementation
-      ! no unnecessary type-level machinery or abstraction layers added during implementation
-  - number: 15
-    title: short lowercase comments with punctuation
-    instruction: |-
-      * preserve the copied opening `<?why>` `<?what>` and `<?how>` comments and keep each answer short
-      * keep prose mostly lowercase with normal punctuation and preserve case only when domain names acronyms or identifiers require it
-      * use short purpose or constraint comments instead of narrating each line
-      * mark established roles only when applicable with comments such as `-- mvvm: view model.` `-- mvc: controller.` or `-- api: request boundary.`
-      * retain concise `{input} -> {output}` contract comments and use placeholders only for trivial details inside comments
-      * keep one blank line between declarations and none inside a definition
-      ! no style-example names URLs long explanations or architecture folders introduced just to label a known pattern
+      * after implementation check step 4 signatures and run step 3 tests through a separate agent
+      ! implementation agent must not read tests fixtures or expected results
+      * report passed / total failed skipped and mismatches against steps 1 and 2
+      ! no changing tests to pass or counting unrun checks as passed

@@ -3,35 +3,32 @@ extends: step_5.implementation.hs.yaml
 prompt: |-
   * follow the mandatory `max size rule` in `step_1.spec.lean.yaml` rule 14
   * read sibling `step_5.implementation.hs.yaml` first
-  * inherit its rules; original rule numbers below identify PureScript differences
+  * inherit its rules; matching rule numbers below identify PureScript differences
   * these instructions override corresponding Haskell details; keep all other instructions
   * generate PureScript artifacts only
   * generate compilable `.purs` implementations one-to-one from the matching step 4 `*._.purs` blueprints
 rules:
-  - number: 3
-    title: one blueprint becomes one implementation
-    instruction: |-
-      * map each `<Module>._.purs` blueprint to exactly one `<Module>.purs` implementation
-  - number: 6
-    title: verify declarations build and runtime
-    instruction: |-
-      * build the completed `.purs` implementation with the repository's actual PureScript toolchain and dependencies while excluding `*._.purs` blueprints
-  - number: 8
-    title: io implements the declared contract
-    instruction: |-
-      * use `Effect` for synchronous effects and `Aff` for asynchronous completion with their declared failure and cancellation behavior
-  - number: 11
-    title: ffi remains exceptional
+  - number: 1
+    title: implement steps 1 and 2
     instruction: |-
       * keep JavaScript glue small and preserve the declared encoding ownership lifetime effect and error behavior
       * validate foreign values before they enter constrained domain types
       * expose asynchronous completion cancellation and failure through the declared PureScript effect interface
       * use an explicit host bridge for any required C or C++ component and preserve its declared ABI
       ! no domain business logic moved into JavaScript or C++ to avoid PureScript constraints
-  - number: 14
-    title: shared haskell-like functional style
+  - number: 2
+    title: declarations and internal helpers
     instruction: |-
+      * map each `<Module>._.purs` blueprint to exactly one `<Module>.purs` implementation
+  - number: 4
+    title: simple explicit code and IO
+    instruction: |-
+      * use `Effect` for synchronous effects and `Aff` for asynchronous completion with their declared failure and cancellation behavior
       * keep PureScript as close to Haskell as its native syntax semantics and type system permit
       * use PureScript records kinds roles typeclasses `Effect` and `Aff` where native differences require them
       * preserve behavior explicitly where strict evaluation numeric representation or asynchronous effects differ from Haskell
       ! no GHC extension syntax JavaScript-style application logic or foreign implementation merely to imitate Haskell
+  - number: 5
+    title: executable output
+    instruction: |-
+      * build the completed `.purs` implementation with the repository's actual PureScript toolchain and dependencies while excluding `*._.purs` blueprints
