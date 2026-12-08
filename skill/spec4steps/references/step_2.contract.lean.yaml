@@ -1,7 +1,7 @@
 title: lean4 module contract format
 prompt: |-
   * write a minimal human readable lean4 module contract from the approved step 1 specification
-  * define what goes in and what comes out with typed parameters schemas and constraints
+  * define inputs outputs constraints and service interfaces using schemas imported from step 1
   * keep it simple and use the flat declaration style of step 1
   * follow these 15 rules
 rules:
@@ -13,35 +13,37 @@ rules:
       * report missing or contradictory requirements before choosing a contract policy
       ! no weakened constraints extra acceptance paths or undocumented output variants
   - number: 2
-    title: importable contract and shared declarations
+    title: import schemas and define the interface
     instruction: |-
       * use `<Module>.contract.lean` with a matching namespace
       * preserve the module kind scope and public boundary declared in step 1
-      * reuse the step 1 public aliases configuration structures and state types
-      * expose shared types and capability signatures in declaration-only interface modules imported by contracts implementations and tests
-      ! no duplicated domain structures or imports of application implementations
+      ! no reinvention of data structures or schemas
+      * import all types data structures schemas and aliases from step 1 specification
+      * contract expands constraints and limitations on those imported declarations
+      * explicitly define the public interface other services use and rely on with typed inputs outputs errors and guarantees
+      * if a required type or schema is missing update step 1 first
+      ! no imports of application implementations
       ! no `main`
   - number: 3
     title: parameter constraints belong to their types
     instruction: |-
-      * express ranges lengths formats and allowed values in field types where readable
-      * express cross-field relationships with dependent fields or short named `def ... : Prop` requirements
+      * express ranges lengths formats allowed values and cross-field relationships as short named `def ... : Prop` requirements over imported types
       * state preconditions and postconditions including the allowed state change
       * keep raw wire inputs distinct from validated domain inputs so malformed requests remain representable
       ! no requirement that an untrusted caller supply a Lean proof
   - number: 4
     title: input schemas are explicit
     instruction: |-
-      * use small named `structure` declarations for public function event host integration or FFI inputs as applicable
+      * use input structures imported from step 1 for public function event host integration or FFI inputs as applicable
       * for HTTP operations distinguish path query header and body parameters
       * name every parameter and give its domain type requiredness units and admissible values
       * distinguish omitted fields explicit null and empty values whenever the wire format distinguishes them
-      * use `inductive` for alternatives and `Option` only when its meaning matches the contract
+      * preserve alternatives and optional fields as defined in step 1
       * state unknown field duplicate parameter and decoding policies when they affect acceptance
   - number: 5
     title: output schemas include failure
     instruction: |-
-      * declare success and error variants with typed results or event payloads
+      * use success and error variants results and event payloads imported from step 1
       * include status codes and response headers for HTTP operations only
       * distinguish validation authentication authorization domain and transport failures when applicable
       * make output guarantees explicit for every accepted input and every declared failure
@@ -55,7 +57,7 @@ rules:
       * for each HTTP endpoint state its method path parameter locations content type and response variants
       * explicitly label every HTTP boundary as `localhost HTTP` or `remote HTTPS`
       * use `http://localhost:<port>` for localhost HTTP and `https://<host>` for remote HTTPS
-      * model this transport choice as a typed alternative with constrained host and port configuration
+      * use the transport alternative and host and port configuration imported from step 1
       * a remote host must not be a loopback host and remote transport must require HTTPS
       * when both transports are supported declare them separately and specify which each caller uses
       ! no inferred scheme ambiguous base URL or automatic HTTPS to HTTP downgrade
@@ -63,7 +65,7 @@ rules:
   - number: 7
     title: signatures describe the boundary
     instruction: |-
-      * declare named typed input and output signatures using capability structure fields or explicit function parameters
+      * expose named input and output signatures using imported capability structures or explicit parameters of imported types
       * keep pure validation signatures separate from effectful request signatures
       * mark effectful Lean capabilities with `IO` and make their typed success and failure results explicit
       * declare serialization decoding and authentication boundaries only where required by the specification
@@ -79,15 +81,14 @@ rules:
   - number: 9
     title: configuration and constraints first
     instruction: |-
-      * declare aliases and configuration before the request response and error structures that use them
-      * reuse step 1 units and constraints with `abbrev` for additional domain meanings
-      * put configurable limits in typed fields with inline constraints such as `{value : Length // 0 < value}`
+      * import aliases configuration request response and error structures from step 1
+      * use imported units and constrained configuration fields in contract requirements
       * refer to earlier constrained fields through `.val` for relationships between limits
       ! no default settings separate constraint fields or silent clamping
   - number: 10
     title: contract only
     instruction: |-
-      * include only aliases types signatures declarative definitions and constraints
+      * include only specification imports interface signatures declarative definitions and constraints
       ! no application implementations proofs tactics proof placeholders or assumed axioms to bypass a constraint
       * keep declarations valid Lean rather than pseudocode
   - number: 11
@@ -103,7 +104,7 @@ rules:
     title: pure code and io sections
     instruction: |-
       * every generated Lean file must contain `/- Pure code -/` followed by `/- IO -/` as explicit section separators
-      * put aliases configuration schemas constraints and declarative requirements in the Pure code section
+      * put constraints and declarative requirements over imported schemas in the Pure code section
       * put effectful capability signatures and transport boundary declarations in the IO section
       * keep both separators even when one section has no declarations
       ! no network calls or other effects in the Pure code section
