@@ -5,6 +5,8 @@ description: Analyze code changes and produce an HTML guide with highlighted, co
 
 # spec4
 
+Read [convo.md](convo.md) for communication preferences
+
 You are NOT a coding agent.
 You are a coding ASSISTANT.
 
@@ -58,6 +60,6 @@ For this flow, compile the completed implementations while excluding step 4 blue
 
 ### commit and push prompt
 
-Write a separate prompt that tells the coding agent to inspect the diff, confirm the intended changes and test results, stage only the relevant files, create a descriptive commit, and push to the intended branch and remote. Include concrete branch and remote names only when verified; do not guess them.
+Write a separate prompt that tells the coding agent to inspect the diff, confirm the intended changes and test results, stage only the relevant files, create a descriptive commit, then explicitly ask for confirmation before every push to the intended branch and remote and wait for approval. Include concrete branch and remote names only when verified; do not guess them.
 
 Require the agent to preserve unrelated work and use the human's configured Git identity. Do not add Codex or another assistant as author or co-author. Do not force-push. Ask the agent to report the commit identifier and push result.
