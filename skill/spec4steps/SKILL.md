@@ -42,7 +42,6 @@ Module kind and implementation language are separate choices. The current s4 and
 ## load the instructions and context
 
 - Read the selected YAML prompt in full before generating its artifacts. Load other stage prompts only when needed to understand an upstream dependency.
-- For `extends`, read the named sibling prompt first, then apply the selected prompt's differences. Haskell supplies shared s4/s5 rules; PureScript overrides language-specific details and produces only PureScript artifacts.
 - The bundled references are portable copies of this workflow's `flow/` prompts. If the human explicitly selects a project's own version of a prompt, use that version for the current task and identify the choice. Do not silently replace the bundled workflow with an unrelated project's instructions.
 - Resolve target module paths against the human's project, not against this installed skill's directory. Reuse an established target such as `modules/module_one`; ask when the target is genuinely ambiguous.
 - Inspect existing upstream artifacts, relevant source, and project instructions. If an input is missing or contradictory, identify the missing requirement or prerequisite stage. Do not invent an upstream artifact or silently run additional stages.

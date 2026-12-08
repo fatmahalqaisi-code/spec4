@@ -1,66 +1,137 @@
-title: lean4 integration tests
+title: lean4 integration test format
 prompt: |-
-  * generate `<Module>.test.lean` and `fixtures/<Module>/*.toml`
-  * derive tests from steps 1 and 2
-  * required rules first; optional guidance and omissions last
+  * write minimal human readable executable module integration tests from the approved step 1 specification and step 2 contract
+  * test nontrivial composite interactions through public interfaces with data fixtures in .toml files
+  * keep it simple and follow the flat code style of step 1
+  * follow these 15 rules
 rules:
   - number: 1
-    title: verify both upstream steps
+    title: coverage follows both upstream steps
     instruction: |-
-      * cover step 1 behavior and step 2 public contracts with observable assertions
-      * map case ids to requirement and contract names in TOML
-      * report uncovered or contradictory requirements; expected results come from requirements rather than implementation output
+      * maintain TOML coverage entries mapping stable step 1 rule names and step 2 public operation constraint and outcome names to case identifiers
+      * cover every applicable specification requirement and contract obligation with observable assertions
+      * include accepted inputs rejected inputs boundaries error variants and state invariants as applicable
+      * derive expected results from both approved sources rather than from current implementation output
+      * report contradictions missing observable interfaces and uncovered requirements explicitly
+      ! no coverage claim based only on calling an endpoint or counting executed lines
   - number: 2
-    title: use public declarations and real integrations
+    title: import only the public declaration surface
     instruction: |-
-      * product imports contain only step 1 and 2 public types structures and capability signatures, including required aliases and alternatives
-      * use shared declaration-only modules; Lean imports whole modules rather than selected declarations
-      * allow test infrastructure imports; inject the real implementation at the external runner
-      ! no private implementation imports production predicates as oracles or mocks replacing the integration under test
+      * use `<Module>.test.lean` with a matching namespace
+      * for product code import only the public type signatures and structures from steps 1 and 2 including their required aliases and alternatives
+      * import declaration-only interface modules rather than implementation modules or modules containing specification rule bodies
+      * Lean imports modules rather than individual declarations so expose a shared declaration-only module when necessary
+      * allow the minimal standard library and test harness libraries needed for IO assertions and TOML decoding
+      ! no private application imports copied domain models or production rule functions used as the test oracle
   - number: 3
-    title: build composite scenarios
+    title: real boundaries and injected capabilities
     instruction: |-
-      * `<user>` covers complex user stories across dependent operations
-      * `<falls>` covers user mistakes and specified fallback retry or recovery behavior
-      * `<edge>` covers boundary combinations that could become attack vectors
-      * put one short descriptive sentence above each test, such as `/-<falls>retry preserves one committed operation-/`
-      * assert intermediate and final outcomes; explain any category with no applicable requirement
+      * receive the public API capability structure through the test harness and exercise the system under test through it
+      * bind the system under test at the external runner so test modules do not import its implementation
+      * use controlled dependency substitutes only at declared external boundaries and retain the real integration under test
+      * for runs that exercise an HTTP boundary configure localhost HTTP or remote HTTPS explicitly as required by step 2
+      * for other module boundaries exercise the declared library calls host interfaces lifecycle or FFI through the public contract
+      ! no HTTP server introduced merely to test a module whose contract has no network boundary
+      * exercise request encoding response decoding and rejection behavior for HTTP integrations
+      ! no mock that simply returns the expected result in place of the integration being tested
   - number: 4
-    title: use TOML fixtures
+    title: composite scenarios are deliberate
     instruction: |-
-      * store case id category requirement references initial state ordered actions and expected observations
-      * use concrete values; represent null or malformed wire inputs as tagged data or raw payloads
-      * pass invalid inputs through the real validation boundary rather than forging constrained domain values
-      * distinguish fixture parsing errors from expected application rejection
+      * include nontrivial cases in all three categories and explain any category with no applicable requirement
+      * make setup actions dependent inputs observations and cleanup explicit in a flat sequence
+      * combine relevant boundaries and transitions rather than taking an unbounded Cartesian product
+      * assert intermediate and final observations including permitted side effects
+      ! no trivial placeholder cases or assertions that only check a request completed
   - number: 5
-    title: exercise actual boundaries
+    title: complex user stories
     instruction: |-
-      * use declared library host FFI or HTTP interfaces; label HTTP runs localhost HTTP or remote HTTPS
-      * isolate state and bound retries deadlines and concurrency according to the contract
-      * control clocks schedules and dependency failures through harness capabilities when needed
-      * clean up after success failure and cancellation; do not invent recovery policies
+      * assign category `user` to composite user journeys spanning dependent public operations host interactions or modules
+      * construct meaningful sequences such as create then update then read with shared identities and observable state
+      * assert intermediate contracts and the final step 1 user outcome
+      * immediately above each test use `/-<user>one short sentence describing the user story-/`
+      ! no isolated happy-path call presented as a complex integration
   - number: 6
-    title: keep tests flat and executable
+    title: dumb user behaviour and recovery
     instruction: |-
-      * use named typed `let` intermediates and named monadic bindings for setup act observe assert steps
-      * use `Bool` checks or computable `Decidable` instances; a `Prop` definition alone is not a runtime test
-      * separate checks and effects with `/- Pure code -/` and `/- IO -/`
-      * separate scenario data and harness settings in TOML with `# Pure code` and `# IO`
+      * assign category `falls` to repeated clicks wrong order stale input cancellation and other plausible user mistakes
+      * compose those actions with contract-defined fallbacks retries timeouts or interrupted requests where applicable
+      * assert configured retry bounds final outcomes and the absence of unintended duplicate effects
+      * immediately above each test use `/-<falls>one short sentence describing the mistake and recovery-/`
+      ! no invented retries unlimited retry loops or acceptance of behavior forbidden by the contract
   - number: 7
-    title: run and report honestly
+    title: edge cases as potential attack vectors
     instruction: |-
-      * register all cases with the actual runner and make failed assertions fail the run
-      * parse fixtures typecheck tests and run against the real implementation when available
-      * if implementation is missing report runtime checks as pending
-      ! no passing stub skipped failure or coverage claim based only on endpoint calls
+      * assign category `edge` to boundary combinations that could violate authorization state or resource constraints
+      * select relevant cases such as cross-user identifiers replayed requests oversized inputs malformed encodings or concurrent updates
+      * compose the attack sequence through public boundaries and assert the required rejection or bounded allowed result
+      * verify protected state and output guarantees after rejection when the contract requires them
+      * immediately above each test use `/-<edge>one short sentence describing the boundary and invariant-/`
+      ! no unrelated vulnerability checklist or new security policy invented by the test
   - number: 8
-    title: optional diagnostics
+    title: fixtures are toml data
     instruction: |-
-      * include case id category requirement expected value and observation in failure output
-      * keep comments short; reuse step 1 opening tags and spacing when helpful
-      * split large suites by coherent scenario group without losing coverage
+      * store fixtures under `fixtures/<Module>/` with `.toml` extensions
+      * give each case a stable id category one short description upstream rule references initial state ordered actions and expected observations
+      * use TOML tables and arrays of tables for cases and ordered integration steps
+      * store concrete inputs expected outputs configuration values and deterministic schedules in fixtures
+      * represent absent or null wire values through explicit tagged data or raw payload strings because TOML has no null literal
+      ! no executable expressions secrets wildcard assertions or ellipsis placeholders in fixture values
   - number: 9
-    title: omit test ceremony
+    title: fixture decoding preserves constraints
     instruction: |-
-      ! no trivial placeholder cases unbounded combinations or unrelated vulnerability lists
-      ! no proof scaffolding or custom harness framework when existing tooling suffices
+      * decode fixture data into the imported public structures through their declared validation boundary
+      * fail on malformed fixture syntax unknown case references or invalid harness configuration
+      * keep intentional invalid API inputs as raw wire strings bytes or unconstrained wire records and send them through the real decoding boundary
+      ! no forged subtype proofs unsafe casts or invalid domain values manufactured inside validated structures
+      * keep fixture loading errors distinct from the expected rejection of a deliberately invalid request
+  - number: 10
+    title: runnable tests and honest results
+    instruction: |-
+      * register every case with the selected test runner and make assertion failures fail the run
+      * use the repository's actual Lean test HTTP and TOML tooling rather than inventing APIs
+      * report case id category upstream references expected result and actual observation on failure
+      * if required interfaces fixtures or runner bindings are unavailable report the missing dependency instead of returning a passing result
+      ! no `sorry` assumed axioms empty test bodies or application implementations in the test suite
+  - number: 11
+    title: deterministic retries time and state
+    instruction: |-
+      * use fixture-defined clocks seeds dependency outcomes and event ordering through declared harness capabilities
+      * test retry exhaustion and successful recovery when both are allowed by the contract
+      * bound deadlines attempts and concurrency and isolate each case's identities and mutable state
+      * release resources and clean up after failures as well as successes
+      ! no arbitrary sleeps shared test-order assumptions or silently skipped dependency failures
+  - number: 12
+    title: flat readable executable checks
+    instruction: |-
+      * keep each test as a flat setup act observe assert sequence with descriptive typed bindings
+      * name compound logical conditions with `let conditionName : Prop := ...` and keep the final requirement short
+      * use executable `Bool` checks or `decide` with computable `Decidable` instances for runtime assertions
+      * label executable boolean intermediates as `Bool` rather than confusing them with `Prop`
+      ! no noncomputable oracle proofs in place of tests or unbounded quantified propositions treated as executable checks
+      ! no nested helper definitions long inline conditions or blank lines inside a definition
+  - number: 13
+    title: pure code and io sections
+    instruction: |-
+      * every generated Lean file must contain `/- Pure code -/` followed by `/- IO -/`
+      * put test data structures pure fixture decoding and independent expectation checks in the Pure code section
+      * put fixture file reads setup public API calls fault injection cleanup and test registration in the IO section
+      * keep both separators even when one section has no declarations
+      * every TOML fixture must also separate pure scenario data with `# Pure code` from transport and harness configuration with `# IO`
+      ! no network filesystem clock or random effects hidden in pure checks
+  - number: 14
+    title: compact comments and descriptive names
+    instruction: |-
+      * use an opening block comment with `<?why>` `<?what>` and `<?how>` followed by short lowercase answers
+      * use exactly one short lowercase descriptive sentence in each `<user>` `<falls>` or `<edge>` test comment
+      * use `/-<proposition>short requirement-/` above supporting Prop definitions and `/-<check>short purpose-/` above other harness definitions
+      * use one blank line between declarations and names that identify the entity action and observed state
+      ! no comments other than the opening block tagged descriptions and section separators
+  - number: 15
+    title: size and coverage checks
+    instruction: |-
+      * keep each generated Lean draft below 2500 tokens measured with `o200k_base` including comments and whitespace
+      * reserve 500 tokens for human review with a hard ceiling of 3000 tokens per Lean file
+      * split by coherent scenario group without breaking a case's meaning or coverage references
+      * parse every TOML fixture typecheck the tests and run the integration suite against the configured boundary
+      * check that every coverage reference resolves and every registered fixture case executes
+      ! no claim of runtime compliance when only parsing or typechecking was performed
