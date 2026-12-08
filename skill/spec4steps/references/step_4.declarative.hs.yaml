@@ -26,6 +26,7 @@ rules:
     title: complete signatures
     instruction: |-
       * declare public operations and required helpers with explicit inputs outputs errors and dependencies
+      * declare dedicated structures for configuration and domain constants from steps 1 and 2
       * keep signatures aligned with step 2 interfaces
       * declare helpers at top level for flat implementation in step 5
   - number: 5

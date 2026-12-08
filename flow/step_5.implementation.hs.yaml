@@ -47,7 +47,7 @@ rules:
   - number: 6
     title: verification and report
     instruction: |-
-      * after implementation check step 4 signatures and run step 3 tests through a separate agent
+      * after implementation a separate verification agent checks step 4 signatures and generates and runs executable tests from step 3 in the module implementation repository
       ! implementation agent must not read tests fixtures or expected results
       * report passed / total failed skipped and mismatches against steps 1 and 2
       ! no changing tests to pass or counting unrun checks as passed

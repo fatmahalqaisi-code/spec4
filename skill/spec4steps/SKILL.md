@@ -20,8 +20,8 @@ Accept prompts such as `$spec4steps s1 ...` or `$spec4steps s4 purs ...`. If the
 | `s3` | [step 3](references/step_3.test.lean.yaml) | Step 1 specification and step 2 contracts. | Integration tests and TOML fixtures covering user, falls, and edge scenarios. |
 | `s4 hs` | [Haskell step 4](references/step_4.declarative.hs.yaml) | Step 1 specification and step 2 contracts. | Non-compilable `*._.hs` declaration blueprints. |
 | `s4 purs` | [PureScript step 4](references/step_4.declarative.purs.yaml) | Step 1 specification and step 2 contracts. | Non-compilable `*._.purs` declaration blueprints. |
-| `s5 hs` | [Haskell step 5](references/step_5.implementation.hs.yaml) | Steps 1 and 2, matching Haskell blueprints, and step 3 for verification. | One-to-one `.hs` implementations. |
-| `s5 purs` | [PureScript step 5](references/step_5.implementation.purs.yaml) | Steps 1 and 2, matching PureScript blueprints, and step 3 for verification. | One-to-one `.purs` implementations. |
+| `s5 hs` | [Haskell step 5](references/step_5.implementation.hs.yaml) | steps 1 and 2 and matching Haskell blueprints | One-to-one `.hs` implementations. |
+| `s5 purs` | [PureScript step 5](references/step_5.implementation.purs.yaml) | steps 1 and 2 and matching PureScript blueprints | One-to-one `.purs` implementations. |
 
 Accept `haskell` as `hs` and `purescript` as `purs`. For s4 or s5 without a language, use a language already chosen for this module or identified unambiguously by its existing artifacts. Otherwise ask which language to use; do not generate both by default.
 
@@ -41,6 +41,8 @@ Module kind and implementation language are separate choices. The current s4 and
 
 ## load the instructions and context
 
+- start s5 implementation in fresh context without step 3 tests fixtures expected results or history containing them
+- give step 3 only to separate verification agent which generates and runs executable tests after implementation
 - Read the selected YAML prompt in full before generating its artifacts. Load other stage prompts only when needed to understand an upstream dependency.
 - For `extends`, read the named sibling prompt first. PureScript excerpts override the corresponding Haskell details by original rule number; inherit all other instructions and generate only PureScript artifacts.
 - The bundled references are portable copies of this workflow's `flow/` prompts. If the human explicitly selects a project's own version of a prompt, use that version for the current task and identify the choice. Do not silently replace the bundled workflow with an unrelated project's instructions.
