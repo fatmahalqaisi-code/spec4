@@ -1,134 +1,41 @@
 title: lean4 module contract format
 prompt: |-
-  * write a minimal human readable lean4 module contract from the approved step 1 specification
-  * define inputs outputs constraints and service interfaces using schemas imported from step 1
-  * keep it simple and use the flat declaration style of step 1
-  * follow these 15 rules
+  * write `<Module>.contract.lean` from step 1 specification
+  * follow these 6 rules
 rules:
   - number: 1
-    title: trace every contract to the specification
+    title: purpose and public interface
     instruction: |-
-      * associate contract rules and public operations with the step 1 requirements they realize using stable names or typed metadata
-      * retain the same units bounds state meanings and configuration relationships
-      * report missing or contradictory requirements before choosing a contract policy
-      ! no weakened constraints extra acceptance paths or undocumented output variants
+      * define the public interface other services use and rely on
+      * expose typed inputs outputs and operations within the module scope defined in step 1
+      ! no application implementation
   - number: 2
-    title: import schemas and define the interface
+    title: import schemas from step 1
     instruction: |-
-      * use `<Module>.contract.lean` with a matching namespace
-      * preserve the module kind scope and public boundary declared in step 1
-      ! no reinvention of data structures or schemas
       * import all types data structures schemas and aliases from step 1 specification
-      * contract expands constraints and limitations on those imported declarations
-      * explicitly define the public interface other services use and rely on with typed inputs outputs errors and guarantees
-      * if a required type or schema is missing update step 1 first
-      ! no imports of application implementations
-      ! no `main`
+      ! no reinvention or duplication of data structures and schemas
+      * if a required declaration is missing update step 1 first
   - number: 3
-    title: parameter constraints belong to their types
+    title: interface constraints and limitations
     instruction: |-
-      * express ranges lengths formats allowed values and cross-field relationships as short named `def ... : Prop` requirements over imported types
-      * state preconditions and postconditions including the allowed state change
-      * keep raw wire inputs distinct from validated domain inputs so malformed requests remain representable
-      ! no requirement that an untrusted caller supply a Lean proof
+      * expand constraints and limitations on imported schemas without changing step 1 behavior
+      * state accepted inputs preconditions permitted state changes errors and output guarantees
+      * express constraints as named `def ... : Prop` requirements over imported types
   - number: 4
-    title: input schemas are explicit
+    title: explicit boundary and transport
     instruction: |-
-      * use input structures imported from step 1 for public function event host integration or FFI inputs as applicable
-      * for HTTP operations distinguish path query header and body parameters
-      * name every parameter and give its domain type requiredness units and admissible values
-      * distinguish omitted fields explicit null and empty values whenever the wire format distinguishes them
-      * preserve alternatives and optional fields as defined in step 1
-      * state unknown field duplicate parameter and decoding policies when they affect acceptance
+      * specify the actual boundary: public calls host interfaces or FFI as applicable
+      * for HTTP explicitly state `localhost HTTP` or `remote HTTPS`
+      * specify endpoint methods paths parameter locations and response statuses using imported schemas
   - number: 5
-    title: output schemas include failure
+    title: input and output examples
     instruction: |-
-      * use success and error variants results and event payloads imported from step 1
-      * include status codes and response headers for HTTP operations only
-      * distinguish validation authentication authorization domain and transport failures when applicable
-      * make output guarantees explicit for every accepted input and every declared failure
-      * preserve absent empty and null distinctions for the selected boundary including HTTP bodies when present
-      ! no untyped success flags or unspecified catch-all errors
+      * use short `/-<contract>{input} -> {output}-/` comments for interface examples including relevant failures
+      * use concrete values for relevant constraints
+      * use `...` inside arrays or `*` or `_` only for trivial placeholders in comments
   - number: 6
-    title: module boundary and transport are explicit
+    title: step 1 code style and max size rule
     instruction: |-
-      * use the public boundary declared by the module's kind and scope in step 1
-      * for libraries specify public calls and FFI where relevant; for sapp plugin and osapp modules specify required host interfaces events and lifecycle
-      * for each HTTP endpoint state its method path parameter locations content type and response variants
-      * explicitly label every HTTP boundary as `localhost HTTP` or `remote HTTPS`
-      * use `http://localhost:<port>` for localhost HTTP and `https://<host>` for remote HTTPS
-      * use the transport alternative and host and port configuration imported from step 1
-      * a remote host must not be a loopback host and remote transport must require HTTPS
-      * when both transports are supported declare them separately and specify which each caller uses
-      ! no inferred scheme ambiguous base URL or automatic HTTPS to HTTP downgrade
-      ! no invented HTTP server endpoints or transport configuration for a module without an HTTP boundary
-  - number: 7
-    title: signatures describe the boundary
-    instruction: |-
-      * expose named input and output signatures using imported capability structures or explicit parameters of imported types
-      * keep pure validation signatures separate from effectful request signatures
-      * mark effectful Lean capabilities with `IO` and make their typed success and failure results explicit
-      * declare serialization decoding and authentication boundaries only where required by the specification
-      ! no handler bodies HTTP client implementations or invented library APIs
-  - number: 8
-    title: observable boundary behavior
-    instruction: |-
-      * specify authentication authorization ordering pagination timeouts retries and idempotency only when relevant
-      * state retryable failures retry limits and duplicate request outcomes from the approved requirements
-      * identify whether rejection leaves state unchanged or permits a documented partial effect
-      * preserve step 1 state invariants across successful and failed requests
-      ! no invented fallback policy or new product behavior
-  - number: 9
-    title: configuration and constraints first
-    instruction: |-
-      * import aliases configuration request response and error structures from step 1
-      * use imported units and constrained configuration fields in contract requirements
-      * refer to earlier constrained fields through `.val` for relationships between limits
-      ! no default settings separate constraint fields or silent clamping
-  - number: 10
-    title: contract only
-    instruction: |-
-      * include only specification imports interface signatures declarative definitions and constraints
-      ! no application implementations proofs tactics proof placeholders or assumed axioms to bypass a constraint
-      * keep declarations valid Lean rather than pseudocode
-  - number: 11
-    title: flat declarative rules
-    instruction: |-
-      * declare each requirement as `def RuleName (inputs : InputType) : Prop :=`
-      * use typed local `let` bindings before the final expression
-      * name every compound condition with `let conditionName : Prop := ...`
-      * finish with a short readable combination using `→` `∧` `∨` `∀` and `=`
-      ! no nested helper definitions nested compound conditions or long inline calculations
-      * keep simple rules and inline field constraints direct
-  - number: 12
-    title: pure code and io sections
-    instruction: |-
-      * every generated Lean file must contain `/- Pure code -/` followed by `/- IO -/` as explicit section separators
-      * put constraints and declarative requirements over imported schemas in the Pure code section
-      * put effectful capability signatures and transport boundary declarations in the IO section
-      * keep both separators even when one section has no declarations
-      ! no network calls or other effects in the Pure code section
-  - number: 13
-    title: comments show inputs and outputs
-    instruction: |-
-      * use an opening block comment with `<?why>` `<?what>` and `<?how>` followed by short lowercase answers
-      * immediately above each endpoint signature and contract rule use a single line block comment in the form `/-<contract>{input} -> {output}-/`
-      * use concrete relevant values in examples such as `/-<contract>{itemId: 7} -> {status: 200, itemId: 7}-/`
-      * include representative failure examples where a separate rule constrains rejection
-      * use `...` inside arrays such as `{items: [1, ...]}` or `*` or `_` for trivial irrelevant placeholders only
-      ! no placeholders for the constraint being specified and no example notation in executable Lean expressions
-      ! no comments other than the opening block example comments and section separators
-  - number: 14
-    title: compact and descriptive declarations
-    instruction: |-
-      * name the entity its role and its state using names such as `requestBeforeValidation` and `responseAfterRetry`
-      * include units in names where relevant and use domain aliases consistently
-      ! no blank lines inside a definition; one blank line between declarations
-      * keep declaration order flat and dependencies visible
-  - number: 15
-    title: size and consistency checks
-    instruction: |-
+      * follow code style from `step_1.spec.lean.yaml` including flat named `let` bindings and pure code and IO comment sections
+      * use rule 5 contract examples in place of step 1 proposition comments
       * follow the mandatory `max size rule` in `step_1.spec.lean.yaml` rule 14
-      * split by coherent module boundary when necessary and explain the resulting imports
-      * check generated declarations with the repository's Lean toolchain and check coverage of the approved step 1 requirements
-      ! no omitted constraints cryptic names or claims of verification without running the checks
