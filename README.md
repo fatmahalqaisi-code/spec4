@@ -2,175 +2,85 @@
 
 swe workflow for sapiens4
 
-workspace for module specs, contracts, tests, fixtures, and type signatures
+specs and signatures for controlling and structuring module development
 
-speed up development
+## repository rules
 
-control behavior through specs and contracts
+keep and commit module artifacts only inside `modules/`
 
-structure generation and runtime verification
+allowed: specifications contracts test specs TOML fixtures and declaration signatures
+
+implementation belongs in a separate repository for each module
+
+use `spec4` skill to produce an html guide and copy implementation there by hand
+
+keep implementation files runnable tests build outputs and html guides outside this repository
+
+`flow/` and `skill/` contain workflow tooling
 
 ## workflow
 
-specification → contract → integration tests → declaration blueprints → implementation
+1. step 1 defines module behavior types and schemas
+2. step 2 imports schemas and defines interface constraints
+3. step 3 specifies tests fixtures environments and pass/fail criteria
+4. step 4 generates non-compilable signatures
+5. step 5 prepares implementation for manual placement in module repository
 
-- steps 1 and 2 define behavior and constraints
-- step 3 verifies runtime behavior
-- step 4 generates non-compilable declaration blueprints
-- step 5 copies declarations 1:1 and adds implementation bodies
+steps 1 and 2 govern behavior
 
-haskell prompts define shared s4/s5 rules
+haskell defines shared rules with purescript differences in separate prompts
 
-purescript prompts inherit them and contain only language differences under original rule numbers
+separate verification agent runs step 3 checks after implementation
 
-## repository layout
-
-| path | purpose |
-| --- | --- |
-| `flow/` | generation prompts and rules |
-| `modules/` | sapiens4 module specs, contracts, tests, fixtures, and signatures |
-| `skill/` | assistant skills for using workflow through chat |
+implementation agent does not read tests fixtures or expected results
 
 ## modules
 
-`<Module>` means module name in filenames and namespaces
-
-| kind | scope |
+| folder | modules |
 | --- | --- |
-| `microservice` | scoped http/s server on localhost or remote host |
-| `library` | reusable haskell or purescript code, or C/C++ and javascript through ffi |
-| `sapp` | custom app integrated into system |
-| `plugin` | plugin for ui, gui, or tui |
-| `osapp` | os-specific tool, wrapper, app, or browser-specific extension |
+| `microservices/` | scoped localhost HTTP or remote HTTPS services |
+| `sapps/` | custom apps integrated into system |
+| `plugins/` | ui gui or tui plugins |
+| `ostools/` | os tools wrappers apps and browser extensions |
+| `libs/` | reusable libraries including declared ffi boundaries |
 
-keep module name, kind, scope, and interfaces consistent across all five steps
+include signatures for selected language only
 
-module can contain multiple source files
-
-keep blueprint → implementation mapping 1:1
-
-contracts follow actual boundaries: public functions, http endpoints, ffi, or host interfaces
-
-only require http when module needs it
-
-label http boundaries explicitly: `localhost HTTP` or `remote HTTPS`
-
-choose module kind and implementation language separately
-
-s4 and s5 target haskell or purescript
-
-other languages integrate through declared ffi or host boundaries
-
-| artifact | path or mapping |
-| --- | --- |
-| specification | `<Module>.spec.lean` |
-| contract | `<Module>.contract.lean` |
-| integration tests | `<Module>.test.lean` |
-| fixtures | `fixtures/<Module>/` |
-| haskell blueprint → implementation | `<Module>._.hs` → `<Module>.hs` |
-| purescript blueprint → implementation | `<Module>._.purs` → `<Module>.purs` |
+module may contain multiple files with 1:1 signature-to-implementation mapping
 
 ## skills
 
-skills = saved instructions selected by name
+`spec4` produces html guides with copyable code and verification prompts
 
-`flow/` defines workflow
+`spec4steps` selects workflow stage
 
-skills help use it through chat
-
-| skill | output |
-| --- | --- |
-| `spec4` | html guide with highlighted, copyable snippets and file paths — no source edits |
-| `spec4steps` | project files for selected workflow stage |
-
-use separately or together
-
-examples below use codex syntax
-
-see [install](#install) for other clients
-
-## spec4
-
-open project and send
-
-```text
-$spec4
-analyze authentication module
-propose password reset within declared scope
-return html guide with copyable code
-keep source files unchanged
-```
-
-guide includes file paths, new-file labels, and test or commit/push prompts
-
-## spec4steps
-
-chat messages, not terminal commands
-
-`s1` through `s5` select stages
-
-| message | output |
-| --- | --- |
-| `$spec4steps s1` | module scope, behavior, and constraints in lean |
-| `$spec4steps s2` | public inputs, outputs, constraints, and boundaries |
-| `$spec4steps s3` | integration tests and toml fixtures |
-| `$spec4steps s4 purs` | non-compilable `*._.purs` blueprints |
-| `$spec4steps s5 purs` | `.purs` implementations copied 1:1 from blueprints |
-
-use `hs` instead of `purs` for haskell
-
-start with module details
+use s1 through s4 for module artifacts in this repository
 
 ```text
 $spec4steps s1
 module: Tasks
-target: modules/module_one
 kind: microservice
-scope: add, complete, and delete tasks
+target: modules/microservices/Tasks
+scope: add complete and delete tasks
 transport: localhost HTTP
-ask about missing requirements before choosing behavior
 ```
 
-review output
+continue with s2 then s3 then s4 hs or s4 purs
 
-request corrections if needed
-
-continue in same chat
+for implementation use both skills
 
 ```text
-$spec4steps s2
-use step 1 specification for modules/module_one
+$spec4 $spec4steps s5 hs
+module: Tasks
+source: modules/microservices/Tasks
+target: <module-repository>
+return html guide outside spec4 repository
+keep implementation agent blind to step 3
+provide verification prompt for a separate agent
+implementation will be copied into target repository by hand
 ```
 
-request s3, s4, and s5 separately
-
-keep target module consistent
-
-s3 can generate tests before implementation exists
-
-runtime checks stay pending until implementation is available
-
-s4 blueprints intentionally do not compile
-
-s5 adds bodies, builds implementation, and runs s3 checks
-
-steps 1 and 2 govern behavior
-
-never hardcode fixture answers or weaken requirements to pass tests
-
-## combine skills
-
-```text
-$spec4 $spec4steps s4 purs
-use existing specification and contract for modules/module_one
-show declaration blueprints in html guide
-```
-
-`spec4steps` selects content
-
-`spec4` selects html delivery
-
-source edits and test execution remain follow-up instructions
+use purs instead of hs for purescript
 
 ## install
 
@@ -190,12 +100,4 @@ verify both skills are available
 show how to invoke spec4 and spec4steps s1 through s5
 ```
 
-## skill packages
-
-- `skill/spec4/SKILL.md` — html-guide instructions
-- `skill/spec4steps/SKILL.md` — stage selection and workflow rules
-- `skill/spec4steps/references/` — bundled stage prompts
-
-edit prompt sources in `flow/`
-
-keep bundled references synchronized before installing or updating skills
+edit prompts in `flow/` and keep bundled references synchronized
