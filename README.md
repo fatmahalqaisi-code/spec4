@@ -1,15 +1,22 @@
 # spec4
 
-A skill is a saved set of instructions. You select its name in a chat instead of pasting the full instructions every time.
+**spec4 is the software engineering workflow for sapiens4.** This repository is the workspace for the specifications, contracts, integration tests, fixtures, and type-signature blueprints of sapiens4 modules.
 
-This repository provides two separate skills:
+Its purpose is to speed up development while keeping the process controlled and structured. Module requirements and constraints are defined before implementation, carried into public contracts and type signatures, and checked through integration tests.
 
-| Skill | What it does |
+The workflow follows five stages:
+
+**specification → contract → integration tests → declaration blueprints → implementation**
+
+Steps 1 and 2 govern implementation behavior. Step 3 verifies runtime behavior. Step 4 supplies non-compilable declaration blueprints that step 5 copies one-to-one and fills with implementation bodies.
+
+## repository layout
+
+| Directory | Purpose |
 | --- | --- |
-| `spec4` | Analyzes a code-change request and produces an HTML guide with highlighted, copyable snippets. It does not apply the proposed changes. |
-| `spec4steps` | Generates the stage you select in the five-step development workflow. It can create the requested project files. |
-
-Use either skill independently. Select both when you want a workflow stage presented as an HTML guide.
+| `flow/` | Generation prompts and rules for the five development stages. |
+| `modules/` | Workspace for the specifications, contracts, tests, fixtures, and signatures of individual sapiens4 modules. |
+| `skill/` | Separate assistant skills that help use the workflow from a chat. |
 
 ## modules are the unit of work
 
@@ -30,6 +37,19 @@ Contracts describe the boundary the module actually exposes: HTTP endpoints, pub
 The current s4 and s5 commands target Haskell or PureScript. Other languages participate through the declared FFI or host boundaries; a module kind does not select its implementation language automatically.
 
 Generated names use `<Module>.spec.lean`, `<Module>.contract.lean`, `<Module>.test.lean`, and `fixtures/<Module>/`. Step 4 and step 5 map `<Module>._.hs` to `<Module>.hs`, or `<Module>._.purs` to `<Module>.purs`.
+
+## skills for using the workflow
+
+The workflow is defined by the prompts in `flow/`. Skills provide a convenient way to use it from a chat. A skill is a saved set of instructions: select its name instead of pasting those instructions every time.
+
+This repository provides two separate skills:
+
+| Skill | What it does |
+| --- | --- |
+| `spec4` | Analyzes a code-change request and produces an HTML guide with highlighted, copyable snippets. It does not apply the proposed changes. |
+| `spec4steps` | Generates the stage you select in the five-step development workflow. It can create the requested project files. |
+
+Use either skill independently. Select both when you want a workflow stage presented as an HTML guide.
 
 ## use spec4 for a guide
 
