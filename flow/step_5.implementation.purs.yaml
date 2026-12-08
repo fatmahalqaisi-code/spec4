@@ -1,34 +1,24 @@
 title: purescript implementation format
 extends: step_5.implementation.hs.yaml
 prompt: |-
+  * read `step_5.implementation.hs.yaml` first
+  * inherit its rules and apply differences below by matching rule number
+  * generate PureScript implementations only
   * follow the mandatory `max size rule` in `step_1.spec.lean.yaml` rule 14
-  * read sibling `step_5.implementation.hs.yaml` first
-  * inherit its rules; matching rule numbers below identify PureScript differences
-  * these instructions override corresponding Haskell details; keep all other instructions
-  * generate PureScript artifacts only
-  * generate compilable `.purs` implementations one-to-one from the matching step 4 `*._.purs` blueprints
 rules:
-  - number: 1
-    title: implement steps 1 and 2
-    instruction: |-
-      * keep JavaScript glue small and preserve the declared encoding ownership lifetime effect and error behavior
-      * validate foreign values before they enter constrained domain types
-      * expose asynchronous completion cancellation and failure through the declared PureScript effect interface
-      * use an explicit host bridge for any required C or C++ component and preserve its declared ABI
-      ! no domain business logic moved into JavaScript or C++ to avoid PureScript constraints
   - number: 2
     title: declarations and internal helpers
     instruction: |-
-      * map each `<Module>._.purs` blueprint to exactly one `<Module>.purs` implementation
+      * copy `<Module>._.purs` into `<Module>.purs` before filling bodies
+      * use PureScript domain types instead of bare Json Foreign String or generic primitives
   - number: 4
     title: simple explicit code and IO
     instruction: |-
-      * use `Effect` for synchronous effects and `Aff` for asynchronous completion with their declared failure and cancellation behavior
-      * keep PureScript as close to Haskell as its native syntax semantics and type system permit
-      * use PureScript records kinds roles typeclasses `Effect` and `Aff` where native differences require them
-      * preserve behavior explicitly where strict evaluation numeric representation or asynchronous effects differ from Haskell
-      ! no GHC extension syntax JavaScript-style application logic or foreign implementation merely to imitate Haskell
+      * use Effect for synchronous effects and Aff for asynchronous effects instead of IO
+      * use `do` only inside public effect interface functions including main
+      * keep structure close to Haskell while preserving behavior across strict evaluation numeric representation and asynchronous effects
+      * implement declared JavaScript FFI with explicit encoding errors and lifetime handling
   - number: 5
     title: executable output
     instruction: |-
-      * build the completed `.purs` implementation with the repository's actual PureScript toolchain and dependencies while excluding `*._.purs` blueprints
+      * build `.purs` implementations with the project PureScript toolchain while excluding `*._.purs` blueprints
