@@ -19,6 +19,12 @@ specification → contract → integration tests → declaration blueprints → 
 - step 4 generates non-compilable declaration blueprints
 - step 5 copies declarations 1:1 and adds implementation bodies
 
+steps 2–5 put required rules first, optional guidance and omissions last
+
+haskell prompts define shared s4/s5 rules
+
+purescript prompts extend them with language differences only
+
 ## repository layout
 
 | path | purpose |
@@ -110,10 +116,10 @@ chat messages, not terminal commands
 | `$spec4steps s1` | module scope, behavior, and constraints in lean |
 | `$spec4steps s2` | public inputs, outputs, constraints, and boundaries |
 | `$spec4steps s3` | integration tests and toml fixtures |
-| `$spec4steps s4 purs` | non-compilable `*._.purs` blueprints |
-| `$spec4steps s5 purs` | `.purs` implementations copied 1:1 from blueprints |
+| `$spec4steps s4 hs` | non-compilable `*._.hs` blueprints |
+| `$spec4steps s5 hs` | `.hs` implementations copied 1:1 from blueprints |
 
-use `hs` instead of `purs` for haskell
+use `purs` instead of `hs` for purescript
 
 start with module details
 
