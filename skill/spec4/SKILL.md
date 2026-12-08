@@ -16,6 +16,7 @@ Do not apply the proposed diff or edit the target source files yourself. Your de
 
 ## analyze before proposing
 
+- Treat the target as a named module with a defined scope and boundary. Its kind can be a microservice, library, sapp (custom integrated app), plugin (UI/GUI/TUI), or osapp (OS-specific tool, wrapper, app, or browser-specific extension). Use HTTP contracts only where an HTTP boundary exists; preserve library, FFI, and host interfaces otherwise.
 - Read the affected code, public interfaces, configuration, and relevant project instructions. Identify the existing architecture and the smallest coherent change that satisfies the request.
 - Explain the requirement, current behavior, proposed behavior, affected files, and constraints briefly. Distinguish verified facts from assumptions and identify missing information that prevents a reliable proposal.
 - When the repository uses the `flow/` prompts, follow the relevant generation step. Steps 1 and 2 are the primary constraints. Step 3 is for runtime verification only, never a source of fixture-specific behavior. Step 4 supplies non-compilable declaration blueprints, and step 5 fills them one-to-one without redesigning their declarations.

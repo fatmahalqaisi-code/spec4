@@ -11,6 +11,7 @@ rules:
     title: source authority and precedence
     instruction: |-
       * implement the behavior and constraints defined by step 1 and the schemas inputs outputs and boundaries defined by step 2
+      * retain the module kind scope and declared library host FFI or transport boundary without adding an unrequested server
       * treat steps 1 and 2 as jointly authoritative and report contradictions between them rather than choosing whichever is easier
       * use step 3 only for runtime verification and never as a source of behavior or fixture-derived rules
       * copy step 4 as the declaration blueprint and preserve it unless it contradicts steps 1 or 2
@@ -19,7 +20,7 @@ rules:
   - number: 2
     title: one blueprint becomes one implementation
     instruction: |-
-      * map each `<Feature>._.hs` blueprint to exactly one `<Feature>.hs` implementation
+      * map each `<Module>._.hs` blueprint to exactly one `<Module>.hs` implementation
       * preserve the intended module name relative module path exports types constructors kinds roles constraints and function signatures
       * copy declaration order and section comments then add the missing value function and required instance bodies
       * retain the blueprint unchanged as a separate non-compilable artifact excluded from build inputs
@@ -76,8 +77,9 @@ rules:
     title: io implements the declared contract
     instruction: |-
       * implement the copied request response error and capability signatures without changing their meaning
-      * preserve methods paths parameter locations headers body schemas authentication and authorization requirements
-      * explicitly use the declared localhost HTTP or remote HTTPS boundary and reject configuration that violates its transport constraints
+      * preserve public function signatures host interactions lifecycle authentication and authorization requirements where applicable
+      * for HTTP boundaries preserve methods paths parameter locations headers and body schemas
+      * when HTTP is part of the module contract explicitly use its localhost HTTP or remote HTTPS boundary and reject configuration that violates its transport constraints
       * perform real boundary validation serialization and response decoding
       * keep concrete effects in `IO` and satisfy any declared polymorphic effect capabilities without unsafe escapes
       ! no fake successful responses transport downgrade or untyped error escape that bypasses the contract

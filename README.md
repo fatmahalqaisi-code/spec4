@@ -11,17 +11,37 @@ This repository provides two separate skills:
 
 Use either skill independently. Select both when you want a workflow stage presented as an HTML guide.
 
+## modules are the unit of work
+
+The workflow is organized around a **module** with a defined scope and public boundary. `<Module>` means the module's name in generated filenames and namespaces.
+
+| Module kind | Meaning |
+| --- | --- |
+| `microservice` | An HTTP(S) server with a defined scope of functionality, hosted on localhost or a remote host. Its contract explicitly identifies the transport. |
+| `library` | A reusable library in Haskell (`.hs`), PureScript (`.purs`), or another language such as C, C++, or JavaScript through a declared FFI boundary. |
+| `sapp` | A custom application integrated into the system. |
+| `plugin` | A plugin for a UI, GUI, or TUI. |
+| `osapp` | An OS-specific tool, wrapper, or application. Browser-specific extensions also belong in this category. |
+
+Keep the module's name, kind, scope, and integration boundary consistent across all five steps. A module can contain several source files; any planned split still preserves the one-to-one relationship between each step 4 blueprint and its step 5 implementation.
+
+Contracts describe the boundary the module actually exposes: HTTP endpoints, public library functions, FFI, or host integration and lifecycle interfaces. A library or plugin does not need an HTTP server unless its requirements call for one. Every HTTP boundary is explicitly labeled localhost HTTP or remote HTTPS under this workflow's transport rules.
+
+The current s4 and s5 commands target Haskell or PureScript. Other languages participate through the declared FFI or host boundaries; a module kind does not select its implementation language automatically.
+
+Generated names use `<Module>.spec.lean`, `<Module>.contract.lean`, `<Module>.test.lean`, and `fixtures/<Module>/`. Step 4 and step 5 map `<Module>._.hs` to `<Module>.hs`, or `<Module>._.purs` to `<Module>.purs`.
+
 ## use spec4 for a guide
 
 Open the project you want to work on, then send a message like this:
 
 ```text
 $spec4
-Analyze the login feature and propose password reset.
+Analyze the authentication module and propose password reset within its scope.
 Generate an HTML guide with copyable code. Do not edit the source files.
 ```
 
-Describe your real feature in place of the example. The guide includes file paths, new-file labels, and prompts you can give a coding agent to run tests or commit and push.
+Describe your real module, its kind, and the requested behavior in place of the example. The guide includes file paths, new-file labels, and prompts you can give a coding agent to run tests or commit and push.
 
 ## use spec4steps for the five stages
 
@@ -29,20 +49,23 @@ These are messages to type into the chat, not terminal commands. `s1`, `s2`, and
 
 | Message | Result |
 | --- | --- |
-| `$spec4steps s1` | Lean specification: what the feature must do. |
-| `$spec4steps s2` | Lean API contract: inputs, outputs, constraints, and transport. |
+| `$spec4steps s1` | Lean specification: the module's scope, behavior, and constraints. |
+| `$spec4steps s2` | Lean module contract: public inputs, outputs, constraints, and applicable transport or host boundary. |
 | `$spec4steps s3` | Integration tests and TOML fixture data. |
 | `$spec4steps s4 purs` | PureScript declaration blueprints named `*._.purs`. |
 | `$spec4steps s5 purs` | Working `.purs` implementations based one-to-one on the blueprints. |
 
-For Haskell, replace `purs` with `hs` in s4 and s5. Include the target feature or module when it is not already clear from the conversation.
+For Haskell, replace `purs` with `hs` in s4 and s5. Include the target module, its kind, and scope when they are not already clear from the conversation.
 
-Start with a real feature description, for example:
+Start with a real module description, for example:
 
 ```text
 $spec4steps s1
+Module: Tasks.
 Target: modules/module_one.
-Feature: users can add, complete, and delete tasks.
+Kind: microservice.
+Scope: users can add, complete, and delete tasks.
+Transport: localhost HTTP.
 Ask me about missing requirements or constraints before choosing behavior.
 ```
 

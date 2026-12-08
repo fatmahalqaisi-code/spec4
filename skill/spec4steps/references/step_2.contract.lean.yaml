@@ -1,6 +1,6 @@
-title: lean4 api contract format
+title: lean4 module contract format
 prompt: |-
-  * write a minimal human readable lean4 api contract from the approved step 1 specification
+  * write a minimal human readable lean4 module contract from the approved step 1 specification
   * define what goes in and what comes out with typed parameters schemas and constraints
   * keep it simple and use the flat declaration style of step 1
   * follow these 15 rules
@@ -8,7 +8,8 @@ rules:
   - number: 1
     title: importable contract and shared declarations
     instruction: |-
-      * use `<Feature>.contract.lean` with a matching namespace
+      * use `<Module>.contract.lean` with a matching namespace
+      * preserve the module kind scope and public boundary declared in step 1
       * reuse the step 1 public aliases configuration structures and state types
       * expose shared types and capability signatures in declaration-only interface modules imported by contracts implementations and tests
       ! no duplicated domain structures or imports of application implementations
@@ -32,7 +33,8 @@ rules:
   - number: 4
     title: input schemas are explicit
     instruction: |-
-      * use small named `structure` declarations for path query header and body parameters
+      * use small named `structure` declarations for public function event host integration or FFI inputs as applicable
+      * for HTTP operations distinguish path query header and body parameters
       * name every parameter and give its domain type requiredness units and admissible values
       * distinguish omitted fields explicit null and empty values whenever the wire format distinguishes them
       * use `inductive` for alternatives and `Option` only when its meaning matches the contract
@@ -40,10 +42,11 @@ rules:
   - number: 5
     title: output schemas include failure
     instruction: |-
-      * declare success and error variants with typed payloads status codes and relevant response headers
+      * declare success and error variants with typed results or event payloads
+      * include status codes and response headers for HTTP operations only
       * distinguish validation authentication authorization domain and transport failures when applicable
       * make output guarantees explicit for every accepted input and every declared failure
-      * preserve the distinction between an absent body an empty body and a null value
+      * preserve absent empty and null distinctions for the selected boundary including HTTP bodies when present
       ! no untyped success flags or unspecified catch-all errors
   - number: 6
     title: parameter constraints belong to their types
@@ -54,15 +57,18 @@ rules:
       * keep raw wire inputs distinct from validated domain inputs so malformed requests remain representable
       ! no requirement that an untrusted caller supply a Lean proof
   - number: 7
-    title: endpoint and transport are explicit
+    title: module boundary and transport are explicit
     instruction: |-
-      * state each endpoint's HTTP method path parameter locations content type and response variants
+      * use the public boundary declared by the module's kind and scope in step 1
+      * for libraries specify public calls and FFI where relevant; for sapp plugin and osapp modules specify required host interfaces events and lifecycle
+      * for each HTTP endpoint state its method path parameter locations content type and response variants
       * explicitly label every HTTP boundary as `localhost HTTP` or `remote HTTPS`
       * use `http://localhost:<port>` for localhost HTTP and `https://<host>` for remote HTTPS
-      * model this choice as a typed alternative with constrained host and port configuration
+      * model this transport choice as a typed alternative with constrained host and port configuration
       * a remote host must not be a loopback host and remote transport must require HTTPS
       * when both transports are supported declare them separately and specify which each caller uses
       ! no inferred scheme ambiguous base URL or automatic HTTPS to HTTP downgrade
+      ! no invented HTTP server endpoints or transport configuration for a module without an HTTP boundary
   - number: 8
     title: signatures describe the boundary
     instruction: |-
@@ -101,7 +107,7 @@ rules:
   - number: 12
     title: trace every contract to the specification
     instruction: |-
-      * associate contract rules and endpoints with the step 1 requirements they realize using stable names or typed metadata
+      * associate contract rules and public operations with the step 1 requirements they realize using stable names or typed metadata
       * retain the same units bounds state meanings and configuration relationships
       * report missing or contradictory requirements before choosing a contract policy
       ! no weakened constraints extra acceptance paths or undocumented output variants
@@ -123,6 +129,6 @@ rules:
     instruction: |-
       * keep each generated Lean draft below 2500 tokens measured with `o200k_base` including comments and whitespace
       * reserve 500 tokens for human review with a hard ceiling of 3000 tokens per file
-      * split by coherent API boundary when necessary and explain the resulting imports
+      * split by coherent module boundary when necessary and explain the resulting imports
       * check generated declarations with the repository's Lean toolchain and check coverage of the approved step 1 requirements
       ! no omitted constraints cryptic names or claims of verification without running the checks

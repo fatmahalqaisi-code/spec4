@@ -1,13 +1,22 @@
 title: lean4 specification format
 prompt: |-
-  * write a minimal human readable lean4 specification that a coding agent can use to implement the requested features
+  * write a minimal human readable lean4 specification that a coding agent can use to implement the requested module
   * keep it simple
   * follow these 15 rules
 rules:
   - number: 1
     title: importable module
     instruction: |-
-      * use `<Feature>.spec.lean` with a matching namespace
+      * use `<Module>.spec.lean` with a matching namespace
+      * `<Module>` is the named unit of scope with a public boundary; preserve its identity across all five steps
+      * identify its kind scope and integration boundary in the opening comment
+      * a microservice is a scoped HTTP(S) server hosted on localhost or a remote host
+      * a library is reusable Haskell PureScript or other-language code such as C/C++ or JavaScript through a declared FFI boundary
+      * a sapp is a custom application integrated into the system
+      * a plugin integrates with a UI GUI or TUI
+      * an osapp is an OS-specific tool wrapper application or browser-specific extension
+      * specify only the public operations and host or transport boundaries required by the selected module
+      ! no assumption that every module is an HTTP service
       * expose shared aliases structures alternatives and capability signatures in declaration-only interface modules for contracts implementations and tests
       * keep those interfaces as the single source of domain declarations and import them into the specification rule modules
       * express abstract behavior signatures as capability structure fields or explicit function parameters

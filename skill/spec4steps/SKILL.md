@@ -11,19 +11,33 @@ This skill is independent of `spec4`. Do not load or invoke `spec4` automaticall
 
 ## select one stage
 
-Accept prompts such as `$spec4steps s1 ...` or `$spec4steps s4 purs ...`. If the human asks for help, invokes the skill without a stage, or is unfamiliar with skills, explain the five commands briefly and ask which feature or stage they want. Do not start generating an unspecified stage.
+Accept prompts such as `$spec4steps s1 ...` or `$spec4steps s4 purs ...`. If the human asks for help, invokes the skill without a stage, or is unfamiliar with skills, explain the five commands briefly and ask which module or stage they want. Do not start generating an unspecified stage.
 
 | Command | Read this prompt | Required inputs | Produce |
 | --- | --- | --- | --- |
-| `s1` | [step 1](references/step_1.spec.lean.yaml) | Feature requirements and relevant existing code. | Lean specification types, signatures, and declarative rules. |
-| `s2` | [step 2](references/step_2.contract.lean.yaml) | Step 1 specification and boundary requirements. | Lean API contracts with typed inputs, outputs, constraints, and explicit transport. |
+| `s1` | [step 1](references/step_1.spec.lean.yaml) | Module name, kind, scope, requirements, and relevant existing code. | Lean specification types, signatures, and declarative rules. |
+| `s2` | [step 2](references/step_2.contract.lean.yaml) | Step 1 specification and boundary requirements. | Lean module contracts with typed inputs, outputs, constraints, and the applicable transport or host boundary. |
 | `s3` | [step 3](references/step_3.test.lean.yaml) | Step 1 specification and step 2 contracts. | Integration tests and TOML fixtures covering user, falls, and edge scenarios. |
 | `s4 hs` | [Haskell step 4](references/step_4.declarative.hs.yaml) | Step 1 specification and step 2 contracts. | Non-compilable `*._.hs` declaration blueprints. |
 | `s4 purs` | [PureScript step 4](references/step_4.declarative.purs.yaml) | Step 1 specification and step 2 contracts. | Non-compilable `*._.purs` declaration blueprints. |
 | `s5 hs` | [Haskell step 5](references/step_5.implementation.hs.yaml) | Steps 1 and 2, matching Haskell blueprints, and step 3 for verification. | One-to-one `.hs` implementations. |
 | `s5 purs` | [PureScript step 5](references/step_5.implementation.purs.yaml) | Steps 1 and 2, matching PureScript blueprints, and step 3 for verification. | One-to-one `.purs` implementations. |
 
-Accept `haskell` as `hs` and `purescript` as `purs`. For s4 or s5 without a language, use a language already chosen for this feature or identified unambiguously by its existing artifacts. Otherwise ask which language to use; do not generate both by default.
+Accept `haskell` as `hs` and `purescript` as `purs`. For s4 or s5 without a language, use a language already chosen for this module or identified unambiguously by its existing artifacts. Otherwise ask which language to use; do not generate both by default.
+
+## module scope
+
+`<Module>` names the unit being specified, tested, declared, and implemented. Keep its identity and scope consistent across stages. Supported module kinds are:
+
+- `microservice`: an HTTP(S) server with a defined scope, hosted on localhost or a remote host.
+- `library`: reusable Haskell, PureScript, or other-language code such as C/C++ or JavaScript through a declared FFI boundary.
+- `sapp`: a custom application integrated into the system.
+- `plugin`: a plugin for a UI, GUI, or TUI.
+- `osapp`: an OS-specific tool, wrapper, application, or browser-specific extension.
+
+Use an established module kind or infer it from unambiguous project context. Ask when its scope or integration boundary is unclear. Do not turn a library, sapp, plugin, or osapp into an HTTP service without a requirement. Use the actual public functions, host interfaces, lifecycle, or FFI as its contract and test boundary.
+
+Module kind and implementation language are separate choices. The current s4 and s5 commands target Haskell and PureScript; other languages integrate through the declared FFI or host boundary. Planned submodules remain inside the module's scope and retain the step 4 to step 5 file mapping.
 
 ## load the instructions and context
 

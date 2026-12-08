@@ -11,8 +11,9 @@ rules:
   - number: 1
     title: non-compilable one-to-one blueprints
     instruction: |-
-      * name each blueprint `<Feature>._.hs` and its intended step 5 implementation `<Feature>.hs`
+      * name each blueprint `<Module>._.hs` and its intended step 5 implementation `<Module>.hs`
       * keep the intended module name namespace relative path and explicit export list
+      * preserve the module kind scope and library host or transport boundary declared by steps 1 and 2
       * keep blueprints outside compiled source roots and exclude them from build inputs
       * declare types constructors constraints public functions and planned private helper signatures without implementation bodies
       * standalone value signatures without bindings are intentional and make these files non-compilable blueprints
@@ -92,7 +93,8 @@ rules:
     title: io signatures preserve api contracts
     instruction: |-
       * represent each effectful operation with typed request response and error signatures
-      * preserve endpoint methods paths parameter locations serialization boundaries and localhost HTTP or remote HTTPS configuration
+      * preserve the declared public call host lifecycle and FFI boundaries as applicable
+      * for HTTP boundaries preserve endpoint methods paths parameter locations serialization and localhost HTTP or remote HTTPS configuration
       * keep transport failures distinct from domain rejections and preserve retry timeout and idempotency obligations
       * use top-level signatures capability record fields or class methods for effectful operations and leave their bodies absent
       ! no HTTP client database retry loop or application handler implementation
