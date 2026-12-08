@@ -21,6 +21,7 @@ Do not apply the proposed diff or edit the target source files yourself. Your de
 - Explain the requirement, current behavior, proposed behavior, affected files, and constraints briefly. Distinguish verified facts from assumptions and identify missing information that prevents a reliable proposal.
 - When the repository uses the `flow/` prompts, follow the relevant generation step. Steps 1 and 2 are the primary constraints. Step 3 is for runtime verification only, never a source of fixture-specific behavior. Step 4 supplies non-compilable declaration blueprints, and step 5 fills them one-to-one without redesigning their declarations.
 - Preserve the project's code style, domain names, types, and interfaces. For this flow, keep code flat, use clearly named `let` steps, and separate pure code and IO with comments. Keep comments short, mostly lowercase, and punctuated; identify an established architectural role in a comment when applicable.
+- For flow prompts with `extends`, read the sibling base first and apply the selected prompt's differences by original rule number.
 - Do not invent requirements, repository state, APIs, or test results. If essential context is unavailable, identify it and ask a focused question rather than presenting speculative code as ready to apply.
 
 ## deliver an html guide

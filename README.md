@@ -19,6 +19,10 @@ specification → contract → integration tests → declaration blueprints → 
 - step 4 generates non-compilable declaration blueprints
 - step 5 copies declarations 1:1 and adds implementation bodies
 
+haskell prompts define shared s4/s5 rules
+
+purescript prompts inherit them and contain only language differences under original rule numbers
+
 ## repository layout
 
 | path | purpose |
