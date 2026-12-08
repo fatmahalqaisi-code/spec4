@@ -3,54 +3,48 @@ extends: step_4.declarative.hs.yaml
 prompt: |-
   * follow the mandatory `max size rule` in `step_1.spec.lean.yaml` rule 14
   * read sibling `step_4.declarative.hs.yaml` first
-  * inherit its rules; original rule numbers below identify PureScript differences
+  * inherit its rules; matching rule numbers below identify PureScript differences
   * these instructions override corresponding Haskell details; keep all other instructions
   * generate PureScript artifacts only
   * generate non-compilable `*._.purs` declaration blueprints from the approved step 1 specification and step 2 contract
   * step 5 copies each blueprint one-to-one into its matching `.purs` implementation file and fills in the bodies
 rules:
   - number: 2
-    title: non-compilable one-to-one blueprints
-    instruction: |-
-      * name each blueprint `<Module>._.purs` and its intended step 5 implementation `<Module>.purs`
-  - number: 4
-    title: domain types preserve meanings
+    title: precise types
     instruction: |-
       * use `data` for alternatives records for named fields and `newtype` for distinct identifiers units and validated values
       * use `type` aliases only when structural interchangeability is intentional
       * use `Maybe` for an optional domain value and an explicit alternative when omission and null must remain distinct
       * preserve Lean numeric domains through suitable representations and checked conversions rather than unchecked `Int` or `Number` substitutions
-  - number: 5
-    title: runtime validation is explicit
-    instruction: |-
-      ! no claim that PureScript types prove every Lean proposition or that a type synonym enforces a numeric bound
-  - number: 9
-    title: kind signatures and protected state parameters
-    instruction: |-
       * use native PureScript kind signatures to make parameter roles such as `Type` and `Row Type` explicit where useful
       * use distinct marker types and phantom parameters for required distinctions such as raw versus validated or localhost HTTP versus remote HTTPS
       * control construction so callers cannot select a validated state without passing its validation boundary
       * give invariant-sensitive state parameters nominal roles when coercion between states would bypass a constraint
       * place a `type role` annotation immediately after its data or newtype declaration
       ! no GHC pragmas DataKinds promotion syntax or phantom label treated as proof by itself
-  - number: 10
-    title: records rows and legal transitions
-    instruction: |-
       * use closed record types for fixed schemas and row polymorphism only where the contract permits extension
       * retain required field types and distinguish optional fields from arbitrary additional fields
       * express legal transitions with distinct input and output state types and named capability signatures
       * use operation-specific request and response types when a generic signature would admit invalid combinations
       * preserve configuration provenance through a controlled witness or explicit validation boundary where it matters
       ! no assumption that Haskell GADT constructor syntax works in PureScript or that an open row enforces a wire decoding policy
-  - number: 11
-    title: javascript ffi is exceptional
+  - number: 3
+    title: runtime validation
+    instruction: |-
+      ! no claim that PureScript types prove every Lean proposition or that a type synonym enforces a numeric bound
+  - number: 5
+    title: effects and FFI
     instruction: |-
       * use JavaScript FFI only when a required capability is unavailable through an appropriate existing PureScript interface
       * distinguish synchronous JavaScript calls from asynchronous callbacks or promises through the native effect boundary
       * if C or C++ is unavoidable identify the JavaScript host bridge and ABI instead of assuming direct native imports
       * declare required companion boundaries so step 5 can implement them without changing the PureScript interface
-  - number: 12
-    title: pure code and io sections
+      * use `Effect` for synchronous effects and `Aff` for asynchronous effects
+  - number: 6
+    title: declaration output
+    instruction: |-
+      * name each blueprint `<Module>._.purs` and its intended step 5 implementation `<Module>.purs`
+  - number: 7
+    title: style and max size rule
     instruction: |-
       * every generated PureScript blueprint must contain `-- pure code.` followed by `-- io.`
-      * use `Effect` for synchronous effects and `Aff` for asynchronous effects
