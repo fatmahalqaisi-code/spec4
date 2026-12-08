@@ -37,7 +37,6 @@ rules:
     instruction: |-
       * use JavaScript FFI only when a required capability is unavailable through an appropriate existing PureScript interface
       * distinguish synchronous JavaScript calls from asynchronous callbacks or promises through the native effect boundary
-      * if C or C++ is unavoidable identify the JavaScript host bridge and ABI instead of assuming direct native imports
       * declare required companion boundaries so step 5 can implement them without changing the PureScript interface
       * use `Effect` for synchronous effects and `Aff` for asynchronous effects
   - number: 6
