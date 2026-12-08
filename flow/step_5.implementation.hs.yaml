@@ -57,6 +57,7 @@ rules:
   - number: 6
     title: verify declarations build and runtime
     instruction: |-
+      * follow the mandatory `max size rule` in `step_1.spec.lean.yaml` rule 14
       * compare every completed module against its blueprint and check the one-to-one file mapping and unchanged declarations
       * build the completed `.hs` implementation with the repository's actual Haskell toolchain and dependencies while excluding `*._.hs` blueprints
       * verify steps 1 and 2 constraint coverage independently of whether the tests happen to pass

@@ -127,8 +127,7 @@ rules:
   - number: 15
     title: size and consistency checks
     instruction: |-
-      * keep each generated Lean draft below 2500 tokens measured with `o200k_base` including comments and whitespace
-      * reserve 500 tokens for human review with a hard ceiling of 3000 tokens per file
+      * follow the mandatory `max size rule` in `step_1.spec.lean.yaml` rule 14
       * split by coherent module boundary when necessary and explain the resulting imports
       * check generated declarations with the repository's Lean toolchain and check coverage of the approved step 1 requirements
       ! no omitted constraints cryptic names or claims of verification without running the checks

@@ -1,6 +1,7 @@
 title: purescript implementation format
 extends: step_5.implementation.hs.yaml
 prompt: |-
+  * follow the mandatory `max size rule` in `step_1.spec.lean.yaml` rule 14
   * read sibling `step_5.implementation.hs.yaml` first
   * inherit its rules; original rule numbers below identify PureScript differences
   * these instructions override corresponding Haskell details; keep all other instructions

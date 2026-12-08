@@ -140,8 +140,7 @@ rules:
   - number: 15
     title: size and blueprint review
     instruction: |-
-      * keep each generated blueprint draft below 2500 tokens measured with `o200k_base` including comments and whitespace
-      * reserve 500 tokens for human review with a hard ceiling of 3000 tokens per blueprint
+      * follow the mandatory `max size rule` in `step_1.spec.lean.yaml` rule 14
       * plan any split by coherent domain before implementation and preserve one blueprint per implementation module
       * review declaration syntax names dependencies exports kinds roles and constraint coverage against steps 1 and 2
       * verify that every intended implementation operation has a signature and that there are no function bodies
