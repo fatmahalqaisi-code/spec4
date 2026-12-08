@@ -15,9 +15,7 @@ rules:
       * a sapp is a custom application integrated into the system
       * a plugin integrates with a UI GUI or TUI
       * an osapp is an OS-specific tool wrapper application or browser-specific extension
-      * specify only the public operations and host or transport boundaries required by the selected module
       ! no assumption that every module is an HTTP service
-      * expose shared aliases structures alternatives and capability signatures in declaration-only interface modules for contracts implementations and tests
       * keep those interfaces as the single source of domain declarations and import them into the specification rule modules
       * express abstract behavior signatures as capability structure fields or explicit function parameters
       ! no `main`
@@ -120,7 +118,7 @@ rules:
       * reserve 500 tokens for corrections during human review with a hard ceiling of 3000 tokens per file
       ! no use of the review buffer for initial drafting
       * count the complete file including imports comments and whitespace
-      * if the spec cannot fit without losing requirements or readability split it into separate importable files by subdomain
+      * if the spec cannot fit without losing requirements or readability suggest splitting it into separate importable files by subdomain
       * keep every resulting file within the same token limit and preserve dependencies through imports
       * advise the human operator when a split is needed and explain the subdomain boundaries and resulting files
       ! no omitted requirements or cryptic names just to meet the token limit
