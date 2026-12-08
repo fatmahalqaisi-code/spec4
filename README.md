@@ -170,81 +170,21 @@ source edits and test execution remain follow-up instructions
 
 ## install
 
-same two skill packages for every client
-
-keep whole folders, including `spec4steps/references/`
-
-### codex
-
-send to skill installer in codex
+paste into your coding agent
 
 ```text
-$skill-installer
-install both skills from https://github.com/fatmahalqaisi-code/spec4
+install spec4 and spec4steps from https://github.com/fatmahalqaisi-code/spec4
+
+skill folders
 - skill/spec4
 - skill/spec4steps
+
+detect your coding-agent environment
+install into its supported skill directory for current project
+include complete folders and bundled references
+verify both skills are available
+show how to invoke spec4 and spec4steps s1 through s5
 ```
-
-invoke `$spec4` or `$spec4steps`, or select from skill picker
-
-restart app if newly installed skills do not appear
-
-use `$spec4steps help` for command list
-
-### claude code
-
-send in chat to install into current project
-
-```text
-install both skills from https://github.com/fatmahalqaisi-code/spec4
-copy skill/spec4 into .claude/skills/spec4
-copy skill/spec4steps into .claude/skills/spec4steps
-include all bundled references
-```
-
-invoke `/spec4` or `/spec4steps s1` — [claude docs](https://code.claude.com/docs/en/skills)
-
-use `/reload-skills` if newly installed skills do not appear
-
-### gemini cli
-
-run in terminal from target project
-
-```sh
-gemini skills install https://github.com/fatmahalqaisi-code/spec4.git --path skill/spec4 --scope workspace
-gemini skills install https://github.com/fatmahalqaisi-code/spec4.git --path skill/spec4steps --scope workspace
-```
-
-reload inside gemini chat
-
-```text
-/skills reload
-```
-
-ask gemini to use skill by name — [gemini docs](https://geminicli.com/docs/cli/skills/)
-
-```text
-use spec4steps
-run s1 for modules/module_one
-ask about missing module requirements
-```
-
-use `spec4` instead when requesting html-guide workflow
-
-### kimi code cli
-
-send in chat to install into current project
-
-```text
-install both skills from https://github.com/fatmahalqaisi-code/spec4
-copy skill/spec4 into .kimi-code/skills/spec4
-copy skill/spec4steps into .kimi-code/skills/spec4steps
-include all bundled references
-```
-
-invoke `/skill:spec4` or `/skill:spec4steps s1` — [kimi docs](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/skills.html)
-
-start new session if newly installed skills do not appear
 
 ## skill packages
 
