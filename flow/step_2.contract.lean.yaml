@@ -1,0 +1,128 @@
+title: lean4 api contract format
+prompt: |-
+  * write a minimal human readable lean4 api contract from the approved step 1 specification
+  * define what goes in and what comes out with typed parameters schemas and constraints
+  * keep it simple and use the flat declaration style of step 1
+  * follow these 15 rules
+rules:
+  - number: 1
+    title: importable contract and shared declarations
+    instruction: |-
+      * use `<Feature>.contract.lean` with a matching namespace
+      * reuse the step 1 public aliases configuration structures and state types
+      * expose shared types and capability signatures in declaration-only interface modules imported by contracts implementations and tests
+      ! no duplicated domain structures or imports of application implementations
+      ! no `main`
+  - number: 2
+    title: pure code and io sections
+    instruction: |-
+      * every generated Lean file must contain `/- Pure code -/` followed by `/- IO -/` as explicit section separators
+      * put aliases configuration schemas constraints and declarative requirements in the Pure code section
+      * put effectful capability signatures and transport boundary declarations in the IO section
+      * keep both separators even when one section has no declarations
+      ! no network calls or other effects in the Pure code section
+  - number: 3
+    title: configuration and constraints first
+    instruction: |-
+      * declare aliases and configuration before the request response and error structures that use them
+      * reuse step 1 units and constraints with `abbrev` for additional domain meanings
+      * put configurable limits in typed fields with inline constraints such as `{value : Length // 0 < value}`
+      * refer to earlier constrained fields through `.val` for relationships between limits
+      ! no default settings separate constraint fields or silent clamping
+  - number: 4
+    title: input schemas are explicit
+    instruction: |-
+      * use small named `structure` declarations for path query header and body parameters
+      * name every parameter and give its domain type requiredness units and admissible values
+      * distinguish omitted fields explicit null and empty values whenever the wire format distinguishes them
+      * use `inductive` for alternatives and `Option` only when its meaning matches the contract
+      * state unknown field duplicate parameter and decoding policies when they affect acceptance
+  - number: 5
+    title: output schemas include failure
+    instruction: |-
+      * declare success and error variants with typed payloads status codes and relevant response headers
+      * distinguish validation authentication authorization domain and transport failures when applicable
+      * make output guarantees explicit for every accepted input and every declared failure
+      * preserve the distinction between an absent body an empty body and a null value
+      ! no untyped success flags or unspecified catch-all errors
+  - number: 6
+    title: parameter constraints belong to their types
+    instruction: |-
+      * express ranges lengths formats and allowed values in field types where readable
+      * express cross-field relationships with dependent fields or short named `def ... : Prop` requirements
+      * state preconditions and postconditions including the allowed state change
+      * keep raw wire inputs distinct from validated domain inputs so malformed requests remain representable
+      ! no requirement that an untrusted caller supply a Lean proof
+  - number: 7
+    title: endpoint and transport are explicit
+    instruction: |-
+      * state each endpoint's HTTP method path parameter locations content type and response variants
+      * explicitly label every HTTP boundary as `localhost HTTP` or `remote HTTPS`
+      * use `http://localhost:<port>` for localhost HTTP and `https://<host>` for remote HTTPS
+      * model this choice as a typed alternative with constrained host and port configuration
+      * a remote host must not be a loopback host and remote transport must require HTTPS
+      * when both transports are supported declare them separately and specify which each caller uses
+      ! no inferred scheme ambiguous base URL or automatic HTTPS to HTTP downgrade
+  - number: 8
+    title: signatures describe the boundary
+    instruction: |-
+      * declare named typed input and output signatures using capability structure fields or explicit function parameters
+      * keep pure validation signatures separate from effectful request signatures
+      * mark effectful Lean capabilities with `IO` and make their typed success and failure results explicit
+      * declare serialization decoding and authentication boundaries only where required by the specification
+      ! no handler bodies HTTP client implementations or invented library APIs
+  - number: 9
+    title: flat declarative rules
+    instruction: |-
+      * declare each requirement as `def RuleName (inputs : InputType) : Prop :=`
+      * use typed local `let` bindings before the final expression
+      * name every compound condition with `let conditionName : Prop := ...`
+      * finish with a short readable combination using `→` `∧` `∨` `∀` and `=`
+      ! no nested helper definitions nested compound conditions or long inline calculations
+      * keep simple rules and inline field constraints direct
+  - number: 10
+    title: comments show inputs and outputs
+    instruction: |-
+      * use an opening block comment with `<?why>` `<?what>` and `<?how>` followed by short lowercase answers
+      * immediately above each endpoint signature and contract rule use a single line block comment in the form `/-<contract>{input} -> {output}-/`
+      * use concrete relevant values in examples such as `/-<contract>{itemId: 7} -> {status: 200, itemId: 7}-/`
+      * include representative failure examples where a separate rule constrains rejection
+      * use `...` inside arrays such as `{items: [1, ...]}` or `*` or `_` for trivial irrelevant placeholders only
+      ! no placeholders for the constraint being specified and no example notation in executable Lean expressions
+      ! no comments other than the opening block example comments and section separators
+  - number: 11
+    title: observable boundary behavior
+    instruction: |-
+      * specify authentication authorization ordering pagination timeouts retries and idempotency only when relevant
+      * state retryable failures retry limits and duplicate request outcomes from the approved requirements
+      * identify whether rejection leaves state unchanged or permits a documented partial effect
+      * preserve step 1 state invariants across successful and failed requests
+      ! no invented fallback policy or new product behavior
+  - number: 12
+    title: trace every contract to the specification
+    instruction: |-
+      * associate contract rules and endpoints with the step 1 requirements they realize using stable names or typed metadata
+      * retain the same units bounds state meanings and configuration relationships
+      * report missing or contradictory requirements before choosing a contract policy
+      ! no weakened constraints extra acceptance paths or undocumented output variants
+  - number: 13
+    title: contract only
+    instruction: |-
+      * include only aliases types signatures declarative definitions and constraints
+      ! no application implementations proofs tactics proof placeholders or assumed axioms to bypass a constraint
+      * keep declarations valid Lean rather than pseudocode
+  - number: 14
+    title: compact and descriptive declarations
+    instruction: |-
+      * name the entity its role and its state using names such as `requestBeforeValidation` and `responseAfterRetry`
+      * include units in names where relevant and use domain aliases consistently
+      ! no blank lines inside a definition; one blank line between declarations
+      * keep declaration order flat and dependencies visible
+  - number: 15
+    title: size and consistency checks
+    instruction: |-
+      * keep each generated Lean draft below 2500 tokens measured with `o200k_base` including comments and whitespace
+      * reserve 500 tokens for human review with a hard ceiling of 3000 tokens per file
+      * split by coherent API boundary when necessary and explain the resulting imports
+      * check generated declarations with the repository's Lean toolchain and check coverage of the approved step 1 requirements
+      ! no omitted constraints cryptic names or claims of verification without running the checks
