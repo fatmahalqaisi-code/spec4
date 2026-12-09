@@ -4,7 +4,8 @@
 -- no FFI: sockets http and streaming come from network warp wai and http-client
 
 module LhRegistry
-  ( Port, mkPort, RawPort (..), Length, Label, mkLabel, HostName, mkHostName, IpAddress
+  ( Port, mkPort, RawPort (..), Length, Label, mkLabel, RawLabel (..), HostName, mkHostName, RawHost (..), IpAddress
+  , HeaderName, Headers, HttpMethod, StatusCode, UrlPath (..)
   , RouteKey (..), mkRouteKey, Registration (..), Registry, RegistryState
   , ProxyError (..), RegisterRejection (..), RegistryMethod (..), RegistryRequest (..), RegistryResponse (..)
   , RequestTarget (..), LhRegistryConfig (..), LhRegistryConstants (..), lhRegistryConstants
@@ -15,11 +16,11 @@ module LhRegistry
 
 import Control.Concurrent.STM (TVar)
 import Data.ByteString (ByteString)
-import Data.CaseInsensitive (CI)
 import Data.Map.Strict (Map)
 import Data.Text (Text)
 import Data.Word (Word16)
 import Network.HTTP.Types (Method, RequestHeaders, Status)
+import qualified Network.HTTP.Types.Header as Header
 import Network.Socket (Socket)
 import qualified Network.Wai as Wai
 
@@ -36,10 +37,28 @@ type Length = Int
 -- lowercase letters digits and inner hyphens within maxLabelLength · constructor hidden
 newtype Label = Label Text deriving (Eq, Ord, Show)
 
+-- label text from a url path before validation
+newtype RawLabel = RawLabel Text deriving (Eq, Show)
+
 -- lowercased host name without port · constructor hidden
 newtype HostName = HostName Text deriving (Eq, Show)
 
+-- Host header bytes before validation
+newtype RawHost = RawHost ByteString deriving (Eq, Show)
+
 newtype IpAddress = IpAddress Text deriving (Eq, Show)
+
+-- case-insensitive header name
+type HeaderName = Header.HeaderName
+
+type Headers = RequestHeaders
+
+type HttpMethod = Method
+
+type StatusCode = Status
+
+-- decoded url path segments as wai pathInfo gives them
+newtype UrlPath = UrlPath [Text] deriving (Eq, Show)
 
 data RouteKey = RouteKey { corporaId :: Label, serviceName :: Label } deriving (Eq, Ord, Show)
 
@@ -61,7 +80,7 @@ data RegistryMethod = RegistryGet | RegistryPut deriving (Eq, Show)
 data RegistryRequest = RegistryRequest
   { requestMethod :: RegistryMethod, requestRouteKey :: Maybe RouteKey, requestBodyPort :: Maybe RawPort }
 
-data RegistryResponse = RegistryResponse { responseStatus :: Status, responseBodyPort :: Maybe Port }
+data RegistryResponse = RegistryResponse { responseStatus :: StatusCode, responseBodyPort :: Maybe Port }
 
 -- registry api call · other registry host call answering 404 · or proxied host
 data RequestTarget = ToRegistry RegistryRequest | ToRegistryUnknown | ToProxy HostName
@@ -71,22 +90,22 @@ data LhRegistryConfig = LhRegistryConfig { proxyPort :: Port }
 
 -- constants pinned by steps 1 and 2
 data LhRegistryConstants = LhRegistryConstants
-  { minPort :: Word16, loopbackAddress :: IpAddress, baseDomain :: HostName, registryHost :: HostName
-  , maxLabelLength :: Length, reservedHeaderPrefix :: CI ByteString, corporaHeader :: CI ByteString
-  , serviceHeader :: CI ByteString, registrationsPath :: Text }
+  { minPort :: Port, loopbackAddress :: IpAddress, baseDomain :: HostName, registryHost :: HostName
+  , maxLabelLength :: Length, reservedHeaderPrefix :: HeaderName, corporaHeader :: HeaderName
+  , serviceHeader :: HeaderName, registrationsPath :: UrlPath }
 
 -- 1024 127.0.0.1 sapi4.localhost registry.sapi4.localhost 63 X-Sapi4- X-Sapi4-Corpora X-Sapi4-Service /registrations
 lhRegistryConstants :: LhRegistryConstants
 
 -- ValidLabel as runtime validation · raw text stays distinct from Label
-mkLabel :: Text -> Maybe Label
+mkLabel :: RawLabel -> Maybe Label
 
 mkPort :: RawPort -> Maybe Port
 
 -- lowercases and strips the :port suffix of a Host header
-mkHostName :: ByteString -> Maybe HostName
+mkHostName :: RawHost -> Maybe HostName
 
-mkRouteKey :: Text -> Text -> Maybe RouteKey
+mkRouteKey :: RawLabel -> RawLabel -> Maybe RouteKey
 
 -- corpora.service.baseDomain
 routeHost :: RouteKey -> HostName
@@ -95,7 +114,7 @@ routeHost :: RouteKey -> HostName
 hostRouteKey :: HostName -> Maybe RouteKey
 
 -- registry host and /registrations/{corporaId}/{serviceName} path from RegistryEndpoint
-classifyRequest :: HostName -> Method -> [Text] -> RequestTarget
+classifyRequest :: HostName -> HttpMethod -> UrlPath -> RequestTarget
 
 -- Resolves for proxied hosts: BadHost when no route key fits otherwise NoRoute or the port
 resolve :: Registry -> HostName -> Either ProxyError Port
@@ -107,20 +126,20 @@ validateRegistration :: Maybe RouteKey -> Maybe RawPort -> Either RegisterReject
 registerValidated :: Registration -> Registry -> Registry
 
 -- 200 on success · 400 invalid · 409 not listening
-registerStatus :: Either RegisterRejection Registration -> Status
+registerStatus :: Either RegisterRejection Registration -> StatusCode
 
 -- LookupCall: 200 with port · 404 unknown · 400 bad key
 lookupResponse :: Registry -> Maybe RouteKey -> RegistryResponse
 
 -- ErrorStatus: 400 404 502
-errorStatus :: ProxyError -> Status
+errorStatus :: ProxyError -> StatusCode
 
 -- prefix compared case-insensitively
-isReservedHeader :: CI ByteString -> Bool
+isReservedHeader :: HeaderName -> Bool
 
 -- <!security-check>clients cannot spoof the corpora or service identity headers
 -- drops every client reserved header then adds corporaHeader and serviceHeader
-forwardedHeaders :: RouteKey -> RequestHeaders -> RequestHeaders
+forwardedHeaders :: RouteKey -> Headers -> Headers
 
 -- io.
 
