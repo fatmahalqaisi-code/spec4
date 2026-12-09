@@ -70,10 +70,15 @@ rules:
       ! no nested compound conditions or long calculations in the final rule
       * keep standalone simple rules and inline field constraints direct
   - number: 9
-    title: logic expresses requirements
+    title: readable requirement expressions
     instruction: |-
-      * use `→` for “if … then”, `∧` for “and”, `∨` for “or”, and `∀` for “every”
-      * use `=` for equality, not assignment
+      * prefer `if ... then ... else ...` for decidable conditions with specified outcomes in both branches
+      * keep `→` for one-way requirements without an else outcome
+      * use `∧` for “and” `∨` for “or” `∀` for “every” and `=` for equality rather than assignment
+      * avoid shorthand such as `·` when explicit parameter names improve readability
+      * split compound expressions into named intermediate values and name unfamiliar relations by their meaning
+      * prefer familiar list construction such as `[item] ++ items`
+      ! keep valid Lean syntax and preserve requirement meaning rather than using Python pseudocode
   - number: 10
     title: keep definitions compact
     instruction: |-
