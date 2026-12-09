@@ -89,9 +89,16 @@ rules:
       ! no blank lines inside a definition; one blank line between declarations
       * an opening block comment must contain tags `<?why>`, `<?what>`, and `<?how>`
       * put each tag directly before its short lowercase answer on the same line without punctuation
-      * immediately above each `def` add a single line block comment in the format `/-<proposition>short sentence-/`
+      * immediately above each `def` add a single line block comment in the format `/-<proposition>short sentence-/` unless a security marker applies
       * use one short lowercase sentence explaining the requirement without punctuation or braces
-      ! no other comments except the Pure code and IO section separators
+      * mark security guards defined as `Prop` or `let` with `/-<!security-check>reason-/` directly above them
+      * covers network exposure identity isolation privilege personal data leaks and secrets including credentials tokens API keys and sensitive environment variables or parameters
+      * reason states what the check prevents such as `other machines cannot reach the proxy`
+      * one concern per marker: split compound guards into named `let` values so each marker covers one check
+      * for marked definitions replace ordinary proposition comment with security marker
+      ! no markers on ordinary correctness rules
+      ! no removing markers or weakening or removing their guards without explicit approval
+      ! no other comments except security markers and the Pure code and IO section separators
   - number: 11
     title: specification only
     instruction: |-
