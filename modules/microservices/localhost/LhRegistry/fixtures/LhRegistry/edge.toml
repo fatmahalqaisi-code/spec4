@@ -1,46 +1,90 @@
 # Pure code
+# each step is one step 3 TestStep · action is a TestAction · expected is an Expectation
+# header names in expectations are lower case · http compares names case insensitively
 
 [cases.edge-spoofed-headers]
 kind = "edge"
 covers = ["forwardedHeaders"]
-steps = [
-  { action = "startService", port = 51234, expect = "done" },
-  { action = "callRegistry", method = "PUT", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", body = '{"port": 51234}', expect = "registryReplied", status = 200 },
-  { action = "callProxy", method = "GET", host = "c7.chat.sapi4.localhost", path = "/", headers = ["X-Sapi4-Corpora: admin", "x-sapi4-service: billing", "X-SAPI4-Extra: 1", "X-Request-Id: r1"], expect = "proxyReplied", status = 200, upstream_port = 51234, forwarded = { method = "GET", path = "/", headers_present = ["X-Sapi4-Corpora: c7", "X-Sapi4-Service: chat", "X-Request-Id: r1"], headers_absent = ["X-Sapi4-Corpora: admin", "x-sapi4-service: billing", "X-SAPI4-Extra: 1"] } },
-]
+
+[[cases.edge-spoofed-headers.steps]]
+action.startService = { port = 51234 }
+expected = "done"
+
+[[cases.edge-spoofed-headers.steps]]
+action.callRegistry = { request = { method = "put", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", bodyPort = 51234 } }
+expected.registryReplied = { response = { status = 200 } }
+
+[[cases.edge-spoofed-headers.steps]]
+action.callProxy = { request = { method = "GET", host = "c7.chat.sapi4.localhost", pathAndQuery = "/", headers = [{ name = "X-Sapi4-Corpora", value = "admin" }, { name = "x-sapi4-service", value = "billing" }, { name = "X-SAPI4-Extra", value = "1" }, { name = "X-Request-Id", value = "r1" }] } }
+expected.proxyReplied = { status = 200, upstreamPort = 51234, forward = { method = "GET", pathAndQuery = "/", headersPresent = [{ name = "x-sapi4-corpora", value = "c7" }, { name = "x-sapi4-service", value = "chat" }, { name = "x-request-id", value = "r1" }], headersAbsent = [{ name = "x-sapi4-corpora", value = "admin" }, { name = "x-sapi4-service", value = "billing" }, { name = "x-sapi4-extra", value = "1" }] } }
 
 [cases.edge-host-shapes]
 kind = "edge"
 covers = ["validLabel", "resolves", "errorStatus"]
-steps = [
-  { action = "startService", port = 51234, expect = "done" },
-  { action = "callRegistry", method = "PUT", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", body = '{"port": 51234}', expect = "registryReplied", status = 200 },
-  { action = "callProxy", method = "GET", host = "C7.Chat.SAPI4.localhost", path = "/", expect = "proxyReplied", status = 200, upstream_port = 51234, forwarded = { method = "GET", path = "/", headers_present = ["X-Sapi4-Corpora: c7", "X-Sapi4-Service: chat"], headers_absent = [] } },
-  { action = "callProxy", method = "GET", host = "c7_x.chat.sapi4.localhost", path = "/", expect = "proxyReplied", status = 400 },
-  { action = "callProxy", method = "GET", host = "a.c7.chat.sapi4.localhost", path = "/", expect = "proxyReplied", status = 400 },
-  { action = "callProxy", method = "GET", host = "c7.chat.sapi4.localhost.evil.com", path = "/", expect = "proxyReplied", status = 400 },
-  { action = "callProxy", method = "GET", host = "-c7.chat.sapi4.localhost", path = "/", expect = "proxyReplied", status = 400 },
-  { action = "callProxy", method = "GET", host = "c7..sapi4.localhost", path = "/", expect = "proxyReplied", status = 400 },
-  { action = "callProxy", method = "GET", host = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.chat.sapi4.localhost", path = "/", expect = "proxyReplied", status = 400 },
-]
+
+[[cases.edge-host-shapes.steps]]
+action.startService = { port = 51234 }
+expected = "done"
+
+[[cases.edge-host-shapes.steps]]
+action.callRegistry = { request = { method = "put", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", bodyPort = 51234 } }
+expected.registryReplied = { response = { status = 200 } }
+
+[[cases.edge-host-shapes.steps]]
+action.callProxy = { request = { method = "GET", host = "C7.Chat.SAPI4.localhost", pathAndQuery = "/", headers = [] } }
+expected.proxyReplied = { status = 200, upstreamPort = 51234, forward = { method = "GET", pathAndQuery = "/", headersPresent = [{ name = "x-sapi4-corpora", value = "c7" }, { name = "x-sapi4-service", value = "chat" }], headersAbsent = [] } }
+
+[[cases.edge-host-shapes.steps]]
+action.callProxy = { request = { method = "GET", host = "c7_x.chat.sapi4.localhost", pathAndQuery = "/", headers = [] } }
+expected.proxyReplied = { status = 400 }
+
+[[cases.edge-host-shapes.steps]]
+action.callProxy = { request = { method = "GET", host = "a.c7.chat.sapi4.localhost", pathAndQuery = "/", headers = [] } }
+expected.proxyReplied = { status = 400 }
+
+[[cases.edge-host-shapes.steps]]
+action.callProxy = { request = { method = "GET", host = "c7.chat.sapi4.localhost.evil.com", pathAndQuery = "/", headers = [] } }
+expected.proxyReplied = { status = 400 }
+
+[[cases.edge-host-shapes.steps]]
+action.callProxy = { request = { method = "GET", host = "-c7.chat.sapi4.localhost", pathAndQuery = "/", headers = [] } }
+expected.proxyReplied = { status = 400 }
+
+[[cases.edge-host-shapes.steps]]
+action.callProxy = { request = { method = "GET", host = "c7..sapi4.localhost", pathAndQuery = "/", headers = [] } }
+expected.proxyReplied = { status = 400 }
+
+[[cases.edge-host-shapes.steps]]
+action.callProxy = { request = { method = "GET", host = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.chat.sapi4.localhost", pathAndQuery = "/", headers = [] } }
+expected.proxyReplied = { status = 400 }
 
 [cases.edge-registry-host]
 kind = "edge"
 covers = ["otherRegistryCall", "resolves"]
-steps = [
-  { action = "callRegistry", method = "GET", host = "registry.sapi4.localhost", path = "/status", expect = "registryReplied", status = 404 },
-  { action = "callProxy", method = "DELETE", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", expect = "proxyReplied", status = 404 },
-]
+
+[[cases.edge-registry-host.steps]]
+action.callRegistry = { request = { method = "get", host = "registry.sapi4.localhost", path = "/status" } }
+expected.registryReplied = { response = { status = 404 } }
+
+[[cases.edge-registry-host.steps]]
+action.callProxy = { request = { method = "DELETE", host = "registry.sapi4.localhost", pathAndQuery = "/registrations/c7/chat", headers = [] } }
+expected.proxyReplied = { status = 404 }
 
 [cases.edge-loopback-single-proxy]
 kind = "edge"
 covers = ["loopbackOnly"]
-steps = [
-  { action = "connectFromNetwork", address = "lan_ipv4", expect = "refused" },
-  { action = "startSecondProxy", expect = "refused" },
-  { action = "callRegistry", method = "GET", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", expect = "registryReplied", status = 404 },
-]
 
+[[cases.edge-loopback-single-proxy.steps]]
+action.connectFromNetwork = { address = "lan_ipv4" }
+expected = "refused"
+
+[[cases.edge-loopback-single-proxy.steps]]
+action = "startSecondProxy"
+expected = "refused"
+
+[[cases.edge-loopback-single-proxy.steps]]
+action.callRegistry = { request = { method = "get", host = "registry.sapi4.localhost", path = "/registrations/c7/chat" } }
+expected.registryReplied = { response = { status = 404 } }
 # IO
 
 [environment]

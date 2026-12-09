@@ -1,7 +1,14 @@
 name = "spec4"
-defaultTargets = ["LhRegistry"]
+defaultTargets = ["LhRegistry", "lh-registry-verify"]
 
 [[lean_lib]]
 name = "LhRegistry"
 srcDir = "modules/microservices/localhost/LhRegistry"
 roots = ["«LhRegistry.spec»", "«LhRegistry.contract»", "«LhRegistry.test»"]
+
+# step 5 verification runner · main lives in the step 3 test file
+[[lean_exe]]
+name = "lh-registry-verify"
+srcDir = "modules/microservices/localhost/LhRegistry"
+root = "«LhRegistry.test»"
+supportInterpreter = true

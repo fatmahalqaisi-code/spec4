@@ -1,41 +1,91 @@
 # Pure code
+# each step is one step 3 TestStep · action is a TestAction · expected is an Expectation
+# header names in expectations are lower case · http compares names case insensitively
 
 [cases.user-register-browse]
 kind = "user"
 covers = ["registerCall", "resolves", "proxyCall", "forwardedHeaders"]
-steps = [
-  { action = "startService", port = 51234, expect = "done" },
-  { action = "callRegistry", method = "PUT", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", body = '{"port": 51234}', expect = "registryReplied", status = 200 },
-  { action = "callProxy", method = "GET", host = "c7.chat.sapi4.localhost", path = "/messages?after=5", expect = "proxyReplied", status = 200, upstream_port = 51234, forwarded = { method = "GET", path = "/messages?after=5", headers_present = ["X-Sapi4-Corpora: c7", "X-Sapi4-Service: chat"], headers_absent = [] } },
-]
+
+[[cases.user-register-browse.steps]]
+action.startService = { port = 51234 }
+expected = "done"
+
+[[cases.user-register-browse.steps]]
+action.callRegistry = { request = { method = "put", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", bodyPort = 51234 } }
+expected.registryReplied = { response = { status = 200 } }
+
+[[cases.user-register-browse.steps]]
+action.callProxy = { request = { method = "GET", host = "c7.chat.sapi4.localhost", pathAndQuery = "/messages?after=5", headers = [] } }
+expected.proxyReplied = { status = 200, upstreamPort = 51234, forward = { method = "GET", pathAndQuery = "/messages?after=5", headersPresent = [{ name = "x-sapi4-corpora", value = "c7" }, { name = "x-sapi4-service", value = "chat" }], headersAbsent = [] } }
 
 [cases.user-reregister-new-port]
 kind = "user"
 covers = ["latestRegistrationWins", "lookupCall", "proxyCall"]
-steps = [
-  { action = "startService", port = 51234, expect = "done" },
-  { action = "startService", port = 51300, expect = "done" },
-  { action = "callRegistry", method = "PUT", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", body = '{"port": 51234}', expect = "registryReplied", status = 200 },
-  { action = "callRegistry", method = "PUT", host = "registry.sapi4.localhost", path = "/registrations/c7/files", body = '{"port": 51300}', expect = "registryReplied", status = 200 },
-  { action = "stopService", port = 51234, expect = "done" },
-  { action = "startService", port = 51240, expect = "done" },
-  { action = "callRegistry", method = "PUT", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", body = '{"port": 51240}', expect = "registryReplied", status = 200 },
-  { action = "callRegistry", method = "GET", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", expect = "registryReplied", status = 200, body = '{"port": 51240}' },
-  { action = "callProxy", method = "GET", host = "c7.chat.sapi4.localhost", path = "/", expect = "proxyReplied", status = 200, upstream_port = 51240, forwarded = { method = "GET", path = "/", headers_present = ["X-Sapi4-Corpora: c7", "X-Sapi4-Service: chat"], headers_absent = [] } },
-  { action = "callProxy", method = "GET", host = "c7.files.sapi4.localhost", path = "/", expect = "proxyReplied", status = 200, upstream_port = 51300, forwarded = { method = "GET", path = "/", headers_present = ["X-Sapi4-Corpora: c7", "X-Sapi4-Service: files"], headers_absent = [] } },
-]
+
+[[cases.user-reregister-new-port.steps]]
+action.startService = { port = 51234 }
+expected = "done"
+
+[[cases.user-reregister-new-port.steps]]
+action.startService = { port = 51300 }
+expected = "done"
+
+[[cases.user-reregister-new-port.steps]]
+action.callRegistry = { request = { method = "put", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", bodyPort = 51234 } }
+expected.registryReplied = { response = { status = 200 } }
+
+[[cases.user-reregister-new-port.steps]]
+action.callRegistry = { request = { method = "put", host = "registry.sapi4.localhost", path = "/registrations/c7/files", bodyPort = 51300 } }
+expected.registryReplied = { response = { status = 200 } }
+
+[[cases.user-reregister-new-port.steps]]
+action.stopService = { port = 51234 }
+expected = "done"
+
+[[cases.user-reregister-new-port.steps]]
+action.startService = { port = 51240 }
+expected = "done"
+
+[[cases.user-reregister-new-port.steps]]
+action.callRegistry = { request = { method = "put", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", bodyPort = 51240 } }
+expected.registryReplied = { response = { status = 200 } }
+
+[[cases.user-reregister-new-port.steps]]
+action.callRegistry = { request = { method = "get", host = "registry.sapi4.localhost", path = "/registrations/c7/chat" } }
+expected.registryReplied = { response = { status = 200, bodyPort = 51240 } }
+
+[[cases.user-reregister-new-port.steps]]
+action.callProxy = { request = { method = "GET", host = "c7.chat.sapi4.localhost", pathAndQuery = "/", headers = [] } }
+expected.proxyReplied = { status = 200, upstreamPort = 51240, forward = { method = "GET", pathAndQuery = "/", headersPresent = [{ name = "x-sapi4-corpora", value = "c7" }, { name = "x-sapi4-service", value = "chat" }], headersAbsent = [] } }
+
+[[cases.user-reregister-new-port.steps]]
+action.callProxy = { request = { method = "GET", host = "c7.files.sapi4.localhost", pathAndQuery = "/", headers = [] } }
+expected.proxyReplied = { status = 200, upstreamPort = 51300, forward = { method = "GET", pathAndQuery = "/", headersPresent = [{ name = "x-sapi4-corpora", value = "c7" }, { name = "x-sapi4-service", value = "files" }], headersAbsent = [] } }
 
 [cases.user-websocket-stream]
 kind = "user"
 covers = ["streamsForwarded", "proxyCall"]
-steps = [
-  { action = "startService", port = 51234, expect = "done" },
-  { action = "callRegistry", method = "PUT", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", body = '{"port": 51234}', expect = "registryReplied", status = 200 },
-  { action = "callProxy", method = "GET", host = "c7.chat.sapi4.localhost", path = "/ws", headers = ["Upgrade: websocket", "Connection: Upgrade"], expect = "proxyReplied", status = 101, upstream_port = 51234, forwarded = { method = "GET", path = "/ws", headers_present = ["X-Sapi4-Corpora: c7", "X-Sapi4-Service: chat", "Upgrade: websocket"], headers_absent = [] } },
-  { action = "sendFrame", send = "ping", expect = "frameReceived", receive = "ping" },
-  { action = "streamProxy", method = "PUT", host = "c7.chat.sapi4.localhost", path = "/upload", body_bytes = 67108864, chunk_bytes = 65536, expect = "streamed", first_chunk_before_last_sent = true },
-]
 
+[[cases.user-websocket-stream.steps]]
+action.startService = { port = 51234 }
+expected = "done"
+
+[[cases.user-websocket-stream.steps]]
+action.callRegistry = { request = { method = "put", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", bodyPort = 51234 } }
+expected.registryReplied = { response = { status = 200 } }
+
+[[cases.user-websocket-stream.steps]]
+action.callProxy = { request = { method = "GET", host = "c7.chat.sapi4.localhost", pathAndQuery = "/ws", headers = [{ name = "Upgrade", value = "websocket" }, { name = "Connection", value = "Upgrade" }] } }
+expected.proxyReplied = { status = 101, upstreamPort = 51234, forward = { method = "GET", pathAndQuery = "/ws", headersPresent = [{ name = "x-sapi4-corpora", value = "c7" }, { name = "x-sapi4-service", value = "chat" }, { name = "upgrade", value = "websocket" }], headersAbsent = [] } }
+
+[[cases.user-websocket-stream.steps]]
+action.sendFrame = { frame = "ping" }
+expected.frameReceived = { frame = "ping" }
+
+[[cases.user-websocket-stream.steps]]
+action.streamProxy = { request = { method = "PUT", host = "c7.chat.sapi4.localhost", pathAndQuery = "/upload", headers = [] } }
+expected.streamed = { firstChunkBeforeLastSent = true }
+stream = { bodyBytes = 67108864, chunkBytes = 65536 }
 # IO
 
 [environment]

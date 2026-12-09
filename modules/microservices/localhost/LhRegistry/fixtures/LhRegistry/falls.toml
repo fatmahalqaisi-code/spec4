@@ -1,50 +1,106 @@
 # Pure code
+# each step is one step 3 TestStep · action is a TestAction · expected is an Expectation
+# header names in expectations are lower case · http compares names case insensitively
 
 [cases.falls-register-before-listening]
 kind = "falls"
 covers = ["registerCall", "latestRegistrationWins"]
-steps = [
-  { action = "callRegistry", method = "PUT", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", body = '{"port": 51234}', expect = "registryReplied", status = 409 },
-  { action = "callProxy", method = "GET", host = "c7.chat.sapi4.localhost", path = "/", expect = "proxyReplied", status = 404 },
-  { action = "startService", port = 51234, expect = "done" },
-  { action = "callRegistry", method = "PUT", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", body = '{"port": 51234}', expect = "registryReplied", status = 200 },
-  { action = "callProxy", method = "GET", host = "c7.chat.sapi4.localhost", path = "/", expect = "proxyReplied", status = 200, upstream_port = 51234, forwarded = { method = "GET", path = "/", headers_present = ["X-Sapi4-Corpora: c7", "X-Sapi4-Service: chat"], headers_absent = [] } },
-]
+
+[[cases.falls-register-before-listening.steps]]
+action.callRegistry = { request = { method = "put", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", bodyPort = 51234 } }
+expected.registryReplied = { response = { status = 409 } }
+
+[[cases.falls-register-before-listening.steps]]
+action.callProxy = { request = { method = "GET", host = "c7.chat.sapi4.localhost", pathAndQuery = "/", headers = [] } }
+expected.proxyReplied = { status = 404 }
+
+[[cases.falls-register-before-listening.steps]]
+action.startService = { port = 51234 }
+expected = "done"
+
+[[cases.falls-register-before-listening.steps]]
+action.callRegistry = { request = { method = "put", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", bodyPort = 51234 } }
+expected.registryReplied = { response = { status = 200 } }
+
+[[cases.falls-register-before-listening.steps]]
+action.callProxy = { request = { method = "GET", host = "c7.chat.sapi4.localhost", pathAndQuery = "/", headers = [] } }
+expected.proxyReplied = { status = 200, upstreamPort = 51234, forward = { method = "GET", pathAndQuery = "/", headersPresent = [{ name = "x-sapi4-corpora", value = "c7" }, { name = "x-sapi4-service", value = "chat" }], headersAbsent = [] } }
 
 [cases.falls-bad-registrations]
 kind = "falls"
 covers = ["registerCall", "validLabel"]
-steps = [
-  { action = "startService", port = 51234, expect = "done" },
-  { action = "callRegistry", method = "PUT", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", body = '{"port": 80}', expect = "registryReplied", status = 400 },
-  { action = "callRegistry", method = "PUT", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", body = '{"port": 1023}', expect = "registryReplied", status = 400 },
-  { action = "callRegistry", method = "PUT", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", body = '{}', expect = "registryReplied", status = 400 },
-  { action = "callRegistry", method = "PUT", host = "registry.sapi4.localhost", path = "/registrations/C7/chat", body = '{"port": 51234}', expect = "registryReplied", status = 400 },
-  { action = "callRegistry", method = "PUT", host = "registry.sapi4.localhost", path = "/registrations/c7/chat-", body = '{"port": 51234}', expect = "registryReplied", status = 400 },
-  { action = "callRegistry", method = "GET", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", expect = "registryReplied", status = 404 },
-  { action = "callRegistry", method = "PUT", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", body = '{"port": 51234}', expect = "registryReplied", status = 200 },
-]
+
+[[cases.falls-bad-registrations.steps]]
+action.startService = { port = 51234 }
+expected = "done"
+
+[[cases.falls-bad-registrations.steps]]
+action.callRegistry = { request = { method = "put", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", bodyPort = 80 } }
+expected.registryReplied = { response = { status = 400 } }
+
+[[cases.falls-bad-registrations.steps]]
+action.callRegistry = { request = { method = "put", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", bodyPort = 1023 } }
+expected.registryReplied = { response = { status = 400 } }
+
+[[cases.falls-bad-registrations.steps]]
+action.callRegistry = { request = { method = "put", host = "registry.sapi4.localhost", path = "/registrations/c7/chat" } }
+expected.registryReplied = { response = { status = 400 } }
+
+[[cases.falls-bad-registrations.steps]]
+action.callRegistry = { request = { method = "put", host = "registry.sapi4.localhost", path = "/registrations/C7/chat", bodyPort = 51234 } }
+expected.registryReplied = { response = { status = 400 } }
+
+[[cases.falls-bad-registrations.steps]]
+action.callRegistry = { request = { method = "put", host = "registry.sapi4.localhost", path = "/registrations/c7/chat-", bodyPort = 51234 } }
+expected.registryReplied = { response = { status = 400 } }
+
+[[cases.falls-bad-registrations.steps]]
+action.callRegistry = { request = { method = "get", host = "registry.sapi4.localhost", path = "/registrations/c7/chat" } }
+expected.registryReplied = { response = { status = 404 } }
+
+[[cases.falls-bad-registrations.steps]]
+action.callRegistry = { request = { method = "put", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", bodyPort = 51234 } }
+expected.registryReplied = { response = { status = 200 } }
 
 [cases.falls-stopped-service]
 kind = "falls"
 covers = ["upstreamFailure", "errorStatus"]
-steps = [
-  { action = "startService", port = 51234, expect = "done" },
-  { action = "callRegistry", method = "PUT", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", body = '{"port": 51234}', expect = "registryReplied", status = 200 },
-  { action = "stopService", port = 51234, expect = "done" },
-  { action = "callProxy", method = "GET", host = "c7.chat.sapi4.localhost", path = "/", expect = "proxyReplied", status = 502 },
-  { action = "startService", port = 51234, expect = "done" },
-  { action = "callProxy", method = "GET", host = "c7.chat.sapi4.localhost", path = "/", expect = "proxyReplied", status = 200, upstream_port = 51234, forwarded = { method = "GET", path = "/", headers_present = ["X-Sapi4-Corpora: c7", "X-Sapi4-Service: chat"], headers_absent = [] } },
-]
+
+[[cases.falls-stopped-service.steps]]
+action.startService = { port = 51234 }
+expected = "done"
+
+[[cases.falls-stopped-service.steps]]
+action.callRegistry = { request = { method = "put", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", bodyPort = 51234 } }
+expected.registryReplied = { response = { status = 200 } }
+
+[[cases.falls-stopped-service.steps]]
+action.stopService = { port = 51234 }
+expected = "done"
+
+[[cases.falls-stopped-service.steps]]
+action.callProxy = { request = { method = "GET", host = "c7.chat.sapi4.localhost", pathAndQuery = "/", headers = [] } }
+expected.proxyReplied = { status = 502 }
+
+[[cases.falls-stopped-service.steps]]
+action.startService = { port = 51234 }
+expected = "done"
+
+[[cases.falls-stopped-service.steps]]
+action.callProxy = { request = { method = "GET", host = "c7.chat.sapi4.localhost", pathAndQuery = "/", headers = [] } }
+expected.proxyReplied = { status = 200, upstreamPort = 51234, forward = { method = "GET", pathAndQuery = "/", headersPresent = [{ name = "x-sapi4-corpora", value = "c7" }, { name = "x-sapi4-service", value = "chat" }], headersAbsent = [] } }
 
 [cases.falls-unknown-name]
 kind = "falls"
 covers = ["lookupCall", "resolves", "errorStatus"]
-steps = [
-  { action = "callRegistry", method = "GET", host = "registry.sapi4.localhost", path = "/registrations/c7/unknown", expect = "registryReplied", status = 404 },
-  { action = "callProxy", method = "GET", host = "c7.unknown.sapi4.localhost", path = "/", expect = "proxyReplied", status = 404 },
-]
 
+[[cases.falls-unknown-name.steps]]
+action.callRegistry = { request = { method = "get", host = "registry.sapi4.localhost", path = "/registrations/c7/unknown" } }
+expected.registryReplied = { response = { status = 404 } }
+
+[[cases.falls-unknown-name.steps]]
+action.callProxy = { request = { method = "GET", host = "c7.unknown.sapi4.localhost", pathAndQuery = "/", headers = [] } }
+expected.proxyReplied = { status = 404 }
 # IO
 
 [environment]
