@@ -110,9 +110,14 @@ rules:
       * rule names identify what they constrain: `ItemCountAfterPruning`
       * use these names consistently; prefer the shortest name that makes the meaning explicit
   - number: 13
-    title: specific meanings use abbrev
+    title: comprehensive domain modeling
     instruction: |-
+      * model domain entities values states relationships and collections as types
       * use `abbrev` to name specific domain meanings, especially reusable concepts
+      * use distinct and constrained types to enforce required domain distinctions and valid states
+      * express remaining behavioral invariants as `Prop`
+      * declare named domain types for collections and keep raw collection types inside those definitions
+      * reuse domain types in fields signatures and `let` bindings
       * declare aliases before the types and rules that use them
       * use `abbrev Timestamp := Nat` for time points and use `Timestamp` consistently in fields, parameters, lists, and local bindings
       * an alias names a meaning without introducing a distinct type or extra constraints
