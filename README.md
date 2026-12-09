@@ -38,7 +38,7 @@ implementation agent does not read tests fixtures or expected results
 
 | folder | modules |
 | --- | --- |
-| `microservices/` | scoped localhost HTTP or remote HTTPS services |
+| `microservices/` | grouped under `localhost/` `remotehost/` and `browser/` |
 | `sapps/` | custom apps integrated into system |
 | `plugins/` | ui gui or tui plugins |
 | `ostools/` | os tools wrappers apps and browser extensions |
@@ -60,7 +60,7 @@ use s1 through s4 for module artifacts in this repository
 $spec4steps s1
 module: Tasks
 kind: microservice
-target: modules/microservices/Tasks
+target: modules/microservices/localhost/Tasks
 scope: add complete and delete tasks
 transport: localhost HTTP
 ```
@@ -72,7 +72,7 @@ for implementation use both skills
 ```text
 $spec4 $spec4steps s5 hs
 module: Tasks
-source: modules/microservices/Tasks
+source: modules/microservices/localhost/Tasks
 target: <module-repository>
 return html guide outside spec4 repository
 keep implementation agent blind to step 3
