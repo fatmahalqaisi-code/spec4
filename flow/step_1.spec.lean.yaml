@@ -26,9 +26,13 @@ rules:
       * declare aliases and configuration first with explicit constraints inside configuration field types
       * declare other data structures and states next followed by behavior signatures and rules
   - number: 3
-    title: records use structure
+    title: records and collections
     instruction: |-
       * group related fields into small, clearly named types using `structure`
+      * pick collections by meaning: one value per key uses dictionary semantics
+      * for lookup-only specs use `abbrev Name := Key → Option Value`; express size and enumeration requirements when needed
+      * use `List` only when order or repeated items are part of the requirement
+      ! no list-based dictionary emulation requiring `Perm` filtering or uniqueness Props
   - number: 4
     title: choices use inductive
     instruction: |-
