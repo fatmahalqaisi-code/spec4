@@ -16,6 +16,8 @@ boundary loopback only with fixtures in fixtures/LhRegistry
 
 abbrev CaseId := String
 
+abbrev FrameText := String
+
 inductive ScenarioKind where
   | user
   | falls
@@ -43,6 +45,7 @@ inductive TestAction where
   | callRegistry (request : RegistryRequest)
   | callProxy (request : HttpRequest)
   | streamProxy (request : HttpRequest)
+  | sendFrame (frame : FrameText)
   | connectFromNetwork (address : IpAddress)
   | startSecondProxy
 
@@ -52,13 +55,21 @@ inductive Observation where
   | registryReplied (response : RegistryResponse)
   | proxyReplied (status : StatusCode) (upstreamPort : Option Port) (forwardedRequest : Option HttpRequest)
   | streamed (firstChunkBeforeLastSent : Bool)
+  | frameReceived (frame : FrameText)
+
+structure ForwardExpectation where
+  method : HttpMethod
+  pathAndQuery : UrlPath
+  headersPresent : Headers
+  headersAbsent : Headers
 
 inductive Expectation where
   | done
   | refused
   | registryReplied (response : RegistryResponse)
-  | proxyReplied (status : StatusCode) (upstreamPort : Option Port) (headersPresent headersAbsent : Headers)
+  | proxyReplied (status : StatusCode) (upstreamPort : Option Port) (forward : Option ForwardExpectation)
   | streamed (firstChunkBeforeLastSent : Bool)
+  | frameReceived (frame : FrameText)
 
 structure TestStep where
   action : TestAction
@@ -77,18 +88,28 @@ structure TestScenario where
 
 abbrev TestSuite := CaseId → Option TestScenario
 
-/-<proposition>an observation meets its expectation including forwarded header presence and absence-/
+/-<proposition>the upstream received the expected method path and query with required and forbidden headers-/
+def ForwardMet (forward : ForwardExpectation) (request : HttpRequest) : Prop :=
+  let sameCall : Prop := request.method = forward.method ∧ request.pathAndQuery = forward.pathAndQuery
+  let presentKept : Prop := ∀ header ∈ forward.headersPresent, header ∈ request.headers
+  let absentDropped : Prop := ∀ header ∈ forward.headersAbsent, header ∉ request.headers
+  sameCall ∧ presentKept ∧ absentDropped
+
+/-<proposition>an observation meets its expectation and nothing reaches the upstream unless a forward is expected-/
 def Meets (observation : Observation) (expectation : Expectation) : Prop :=
   match observation, expectation with
   | .done, .done => True
   | .refused, .refused => True
   | .registryReplied response, .registryReplied expectedResponse => response = expectedResponse
-  | .proxyReplied status upstreamPort forwardedRequest, .proxyReplied expectedStatus expectedPort present absent =>
+  | .proxyReplied status upstreamPort forwardedRequest, .proxyReplied expectedStatus expectedPort expectedForward =>
     let statusMatches : Prop := status = expectedStatus ∧ upstreamPort = expectedPort
-    let headersMatch : Prop := ∀ request, forwardedRequest = some request →
-      (∀ header ∈ present, header ∈ request.headers) ∧ (∀ header ∈ absent, header ∉ request.headers)
-    statusMatches ∧ headersMatch
+    let forwardMatches : Prop :=
+      match expectedForward with
+      | none => forwardedRequest = none
+      | some forward => ∃ request, forwardedRequest = some request ∧ ForwardMet forward request
+    statusMatches ∧ forwardMatches
   | .streamed early, .streamed expectedEarly => early = expectedEarly
+  | .frameReceived frame, .frameReceived expectedFrame => frame = expectedFrame
   | _, _ => False
 
 /-<proposition>a scenario passes when every step observation meets its expectation in order-/
@@ -119,7 +140,7 @@ def ReregisterNewPort (suite : TestSuite) (observed : Observations) : Prop :=
     scenario.covers .latestRegistrationWins ∧ scenario.covers .lookupCall ∧ scenario.covers .proxyCall
   CasePasses suite "user-reregister-new-port" .user observed covered
 
-/-<user>a websocket upgrade and a streamed upload pass through without buffering-/
+/-<user>a websocket upgrade exchanges frames and a streamed upload passes through without buffering-/
 def WebsocketAndStreaming (suite : TestSuite) (observed : Observations) : Prop :=
   let covered (scenario : TestScenario) : Prop := scenario.covers .streamsForwarded ∧ scenario.covers .proxyCall
   CasePasses suite "user-websocket-stream" .user observed covered

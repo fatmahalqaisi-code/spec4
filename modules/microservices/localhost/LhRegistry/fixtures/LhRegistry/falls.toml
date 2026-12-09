@@ -8,7 +8,7 @@ steps = [
   { action = "callProxy", method = "GET", host = "c7.chat.sapi4.localhost", path = "/", expect = "proxyReplied", status = 404 },
   { action = "startService", port = 51234, expect = "done" },
   { action = "callRegistry", method = "PUT", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", body = '{"port": 51234}', expect = "registryReplied", status = 200 },
-  { action = "callProxy", method = "GET", host = "c7.chat.sapi4.localhost", path = "/", expect = "proxyReplied", status = 200, upstream_port = 51234 },
+  { action = "callProxy", method = "GET", host = "c7.chat.sapi4.localhost", path = "/", expect = "proxyReplied", status = 200, upstream_port = 51234, forwarded = { method = "GET", path = "/", headers_present = ["X-Sapi4-Corpora: c7", "X-Sapi4-Service: chat"], headers_absent = [] } },
 ]
 
 [cases.falls-bad-registrations]
@@ -32,9 +32,9 @@ steps = [
   { action = "startService", port = 51234, expect = "done" },
   { action = "callRegistry", method = "PUT", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", body = '{"port": 51234}', expect = "registryReplied", status = 200 },
   { action = "stopService", port = 51234, expect = "done" },
-  { action = "callProxy", method = "GET", host = "c7.chat.sapi4.localhost", path = "/", expect = "proxyReplied", status = 502, upstream_port = 51234 },
+  { action = "callProxy", method = "GET", host = "c7.chat.sapi4.localhost", path = "/", expect = "proxyReplied", status = 502 },
   { action = "startService", port = 51234, expect = "done" },
-  { action = "callProxy", method = "GET", host = "c7.chat.sapi4.localhost", path = "/", expect = "proxyReplied", status = 200, upstream_port = 51234 },
+  { action = "callProxy", method = "GET", host = "c7.chat.sapi4.localhost", path = "/", expect = "proxyReplied", status = 200, upstream_port = 51234, forwarded = { method = "GET", path = "/", headers_present = ["X-Sapi4-Corpora: c7", "X-Sapi4-Service: chat"], headers_absent = [] } },
 ]
 
 [cases.falls-unknown-name]
@@ -52,6 +52,6 @@ runtime_dependencies = ["the LhRegistry proxy under test", "an echo http server 
 proxy_address = "127.0.0.1"
 proxy_port = 18080
 send_requests_to = "127.0.0.1:18080 with Host header host:18080"
-echo_service = "listens at 127.0.0.1:port replies 200 or 101 for websocket upgrades and records each received request"
+echo_service = "listens at 127.0.0.1:port replies 200 or 101 for websocket upgrades then echoes each text frame and records each received request"
 setup = ["start the proxy with proxy_port and an empty registry", "start no echo services"]
 cleanup = ["stop every echo service", "stop the proxy", "free every port used"]

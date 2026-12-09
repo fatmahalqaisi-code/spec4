@@ -1,0 +1,7 @@
+name = "spec4"
+defaultTargets = ["LhRegistry"]
+
+[[lean_lib]]
+name = "LhRegistry"
+srcDir = "modules/microservices/localhost/LhRegistry"
+roots = ["«LhRegistry.spec»", "«LhRegistry.contract»", "«LhRegistry.test»"]
