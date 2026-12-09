@@ -22,7 +22,7 @@ keep implementation files runnable tests build outputs and html guides outside t
 
 1. step 1 defines module behavior types and schemas
 2. step 2 imports schemas and defines interface constraints
-3. step 3 specifies tests fixtures environments and pass/fail criteria
+3. step 3 generates executable Lean4 tests and TOML fixtures for module implementation repository
 4. step 4 generates non-compilable signatures
 5. step 5 prepares implementation for manual placement in module repository
 
@@ -30,7 +30,11 @@ steps 1 and 2 govern behavior
 
 haskell defines shared rules with purescript differences in separate prompts
 
-separate verification agent runs step 3 checks after implementation
+all tests runners and assertions are Lean4 only regardless of implementation language
+
+separate verification agent runs existing step 3 tests after implementation without translating them
+
+steps 3 and 5 allow up to 7000 tokens per core code file under step 1 size rule
 
 implementation agent does not read tests fixtures or expected results
 
@@ -54,7 +58,9 @@ module may contain multiple files with 1:1 signature-to-implementation mapping
 
 `spec4steps` selects workflow stage
 
-use s1 through s4 for module artifacts in this repository
+use s1 s2 and s4 for module artifacts in this repository
+
+use s3 for executable Lean4 tests in module implementation repository
 
 ```text
 $spec4steps s1

@@ -1,6 +1,6 @@
 ---
 name: spec4steps
-description: Generate selected workflow stage — s1 Lean specs, s2 contracts, s3 test specs and TOML fixtures, s4 hs or purs declarations, s5 hs or purs implementation
+description: Generate selected workflow stage — s1 Lean specs, s2 contracts, s3 executable Lean4 tests and TOML fixtures, s4 hs or purs declarations, s5 hs or purs implementation
 ---
 
 # spec4steps
@@ -14,7 +14,7 @@ independent of `spec4` — when both are requested deliver through its html guid
 | --- | --- | --- |
 | s1 | [spec](references/step_1.spec.lean.yaml) | module name kind scope requirements and relevant code |
 | s2 | [contract](references/step_2.contract.lean.yaml) | step 1 and boundary requirements |
-| s3 | [test spec](references/step_3.test.lean.yaml) | steps 1 and 2 |
+| s3 | [Lean4 tests](references/step_3.test.lean.yaml) | steps 1 and 2 and module test environment |
 | s4 hs | [hs declarations](references/step_4.declarative.hs.yaml) | steps 1 and 2 |
 | s4 purs | [purs declarations](references/step_4.declarative.purs.yaml) | steps 1 and 2 |
 | s5 hs | [hs implementation](references/step_5.implementation.hs.yaml) | steps 1 and 2 and hs declarations |
@@ -23,6 +23,8 @@ independent of `spec4` — when both are requested deliver through its html guid
 accept `haskell` as `hs` and `purescript` as `purs`
 use established module and language choices or ask when unclear
 ask for stage when missing
+all tests runners and assertions are Lean4 regardless of implementation language
+keep executable tests in module implementation repository outside spec4
 
 ## load context
 
@@ -37,7 +39,7 @@ ask for stage when missing
 ## s5 isolation
 
 - start implementation in fresh context with steps 1/2/4 and relevant project code — exclude step 3 tests fixtures expected results and history containing them
-- during s5 give step 3 only to separate verification agent which generates and runs executable tests after implementation
+- during s5 give step 3 only to separate verification agent which runs the existing Lean4 tests after implementation without translating them into another language
 - if isolated agents are unavailable provide handoff prompts for separate sessions
 
 ## finish

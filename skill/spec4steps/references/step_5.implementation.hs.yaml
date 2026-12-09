@@ -37,7 +37,7 @@ rules:
       ! no business rules validation logic or large workflows inside main
       ! no hiding effect sequencing in helpers or operator chains
       * preserve pure code and IO comment sections
-      * follow step 1 naming style and mandatory max size rule
+      * follow step 1 naming style and rule 14 with up to 7000 tokens per core implementation code file
   - number: 5
     title: executable output
     instruction: |-
@@ -47,7 +47,8 @@ rules:
   - number: 6
     title: verification and report
     instruction: |-
-      * after implementation a separate verification agent checks step 4 signatures and generates and runs executable tests from step 3 in the module implementation repository
+      * after implementation a separate verification agent checks step 4 signatures and runs the existing step 3 Lean4 tests in the module implementation repository
+      ! all test code runners and assertions remain Lean4 — no generating or translating tests into Haskell PureScript or JavaScript
       ! implementation agent must not read tests fixtures or expected results
       * report passed / total failed skipped and mismatches against steps 1 and 2
       ! no changing tests to pass or counting unrun checks as passed

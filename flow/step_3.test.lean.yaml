@@ -1,20 +1,22 @@
-title: lean4 test specification format
+title: executable lean4 tests format
 prompt: |-
-  * write `<Module>.test.lean` and TOML fixtures from steps 1 and 2
-  * specify tests here; execution belongs to implementation verification
+  * write executable `<Module>.test.lean` and TOML fixtures from steps 1 and 2
+  * all test code runners and assertions must be Lean4 — no Haskell PureScript or JavaScript test suites
+  * place runnable tests in the module implementation repository outside spec4
   * follow these 7 rules
 rules:
   - number: 1
     title: coverage from steps 1 and 2
     instruction: |-
-      * cover step 1 requirements and step 2 interface constraints
+      * implement executable assertions covering step 1 requirements and step 2 interface constraints
+      ! Prop declarations and scenario descriptions alone are not executable tests
       * identify the requirements and contracts each test covers
       * report gaps or contradictions without inventing behavior
   - number: 2
     title: import existing types and schemas
     instruction: |-
       * import public types schemas and signatures from steps 1 and 2
-      ! no reinvented declarations or application implementation logic
+      ! no reinvented domain declarations or application implementation logic
       * if a required declaration is missing propose an upstream update first
   - number: 3
     title: composite scenarios
@@ -29,14 +31,15 @@ rules:
       * store fixtures under `fixtures/<Module>/` as `.toml` files
       * store inline JSON payloads as text in TOML literal strings such as `input = '{"id": 1}'`
       * include case identifiers inputs initial state ordered actions and expected outcomes
-      * derive fixture expectations from steps 1 and 2
+      * derive fixture expectations from steps 1 and 2 and load TOML fixtures in the Lean4 runner
   - number: 5
     title: step 1 code style and max size rule
     instruction: |-
-      * follow code style from `step_1.spec.lean.yaml` including flat named `let` bindings and pure code and IO comment sections
+      * follow step 1 naming and flat named `let` style with pure code and IO comment sections
+      * allow executable test helpers and `main : IO Unit` as exceptions to step 1 specification-only rules
       * use one short sentence per test in `/-<user>...-/` `/-<falls>...-/` or `/-<edge>...-/` instead of proposition comments
       * separate fixture data and environment settings with `# Pure code` and `# IO`
-      * follow the mandatory `max size rule` in `step_1.spec.lean.yaml` rule 14
+      * follow step 1 rule 14 with up to 7000 tokens per core test code file
   - number: 6
     title: test environment and interface
     instruction: |-
@@ -45,10 +48,13 @@ rules:
       * Haskell services use declared `localhost HTTP` or `remote HTTPS`
       * libraries use unit tests through public functions
       * OS-specific modules use target OS APIs and tools
-      * specify required runtime dependencies setup and cleanup
+      * implement Lean4 setup real IO actions and cleanup against declared interfaces
+      * provide required dependencies and exact build and run commands
+      ! no target-language test framework or wrapper that delegates assertions to a non-Lean suite
   - number: 7
     title: observable pass and fail criteria
     instruction: |-
-      * define observable pass and fail criteria for each scenario from steps 1 and 2
+      * assert observable pass and fail criteria for each scenario from steps 1 and 2
       * specify expected intermediate and final outputs errors and state changes where applicable
-      ! no expected results derived from implementation output
+      * exit nonzero on failure and report passed total failed skipped and unavailable prerequisites
+      ! no expected results derived from implementation output or unrun checks counted as passed
