@@ -1,0 +1,54 @@
+# Pure code
+
+[cases.edge-spoofed-headers]
+kind = "edge"
+covers = ["forwardedHeaders"]
+steps = [
+  { action = "startService", port = 51234, expect = "done" },
+  { action = "callRegistry", method = "PUT", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", body = '{"port": 51234}', expect = "registryReplied", status = 200 },
+  { action = "callProxy", method = "GET", host = "c7.chat.sapi4.localhost", path = "/", headers = ["X-Sapi4-Corpora: admin", "x-sapi4-service: billing", "X-SAPI4-Extra: 1", "X-Request-Id: r1"], expect = "proxyReplied", status = 200, upstream_port = 51234, headers_present = ["X-Sapi4-Corpora: c7", "X-Sapi4-Service: chat", "X-Request-Id: r1"], headers_absent = ["X-Sapi4-Corpora: admin", "x-sapi4-service: billing", "X-SAPI4-Extra: 1"] },
+]
+
+[cases.edge-host-shapes]
+kind = "edge"
+covers = ["validLabel", "resolves", "errorStatus"]
+steps = [
+  { action = "startService", port = 51234, expect = "done" },
+  { action = "callRegistry", method = "PUT", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", body = '{"port": 51234}', expect = "registryReplied", status = 200 },
+  { action = "callProxy", method = "GET", host = "C7.Chat.SAPI4.localhost", path = "/", expect = "proxyReplied", status = 200, upstream_port = 51234 },
+  { action = "callProxy", method = "GET", host = "c7_x.chat.sapi4.localhost", path = "/", expect = "proxyReplied", status = 400 },
+  { action = "callProxy", method = "GET", host = "a.c7.chat.sapi4.localhost", path = "/", expect = "proxyReplied", status = 400 },
+  { action = "callProxy", method = "GET", host = "c7.chat.sapi4.localhost.evil.com", path = "/", expect = "proxyReplied", status = 400 },
+  { action = "callProxy", method = "GET", host = "-c7.chat.sapi4.localhost", path = "/", expect = "proxyReplied", status = 400 },
+  { action = "callProxy", method = "GET", host = "c7..sapi4.localhost", path = "/", expect = "proxyReplied", status = 400 },
+  { action = "callProxy", method = "GET", host = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.chat.sapi4.localhost", path = "/", expect = "proxyReplied", status = 400 },
+]
+
+[cases.edge-registry-host]
+kind = "edge"
+covers = ["otherRegistryCall", "resolves"]
+steps = [
+  { action = "callRegistry", method = "GET", host = "registry.sapi4.localhost", path = "/status", expect = "registryReplied", status = 404 },
+  { action = "callProxy", method = "DELETE", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", expect = "proxyReplied", status = 404 },
+]
+
+[cases.edge-loopback-single-proxy]
+kind = "edge"
+covers = ["loopbackOnly"]
+steps = [
+  { action = "connectFromNetwork", address = "lan_ipv4", expect = "refused" },
+  { action = "startSecondProxy", expect = "refused" },
+  { action = "callRegistry", method = "GET", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", expect = "registryReplied", status = 404 },
+]
+
+# IO
+
+[environment]
+runtime_dependencies = ["the LhRegistry proxy under test", "an echo http server per port with websocket upgrade", "an http client that sets the Host header and streams chunked bodies"]
+proxy_address = "127.0.0.1"
+proxy_port = 18080
+send_requests_to = "127.0.0.1:18080 with Host header host:18080"
+echo_service = "listens at 127.0.0.1:port replies 200 or 101 for websocket upgrades and records each received request"
+setup = ["start the proxy with proxy_port and an empty registry", "start no echo services"]
+cleanup = ["stop every echo service", "stop the proxy", "free every port used"]
+lan_ipv4 = "detected at setup as the first non-loopback IPv4 address of the machine, skip the step with a reported reason when none exists"
