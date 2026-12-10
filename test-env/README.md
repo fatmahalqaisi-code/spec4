@@ -6,12 +6,10 @@ import `TestEnv` or individual helpers
 
 | module | purpose |
 | --- | --- |
-| `Assertions` | LSpec assertions and requirement checks |
-| `Http` | Std HTTP parsing and streaming IO |
-| `WebSocket` | LeanWs frames and handshake |
-| `Echo` | local HTTP and websocket service |
-| `Fixtures` | Lake TOML parsing into fixture values |
-| `Net` | Std sockets buffers and deadlines |
+| `TestEnv` | imports shared helpers plus assertions and TOML fixtures |
+| `TestEnv.Network` | sockets HTTP streaming and websockets |
+| `TestEnv.Echo` | local HTTP and websocket service |
+| `TestEnv.Checks` | shared environment tests |
 
 LSpec and LeanWs revisions are pinned in root `lakefile.toml` and `lake-manifest.json`
 

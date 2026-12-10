@@ -1,5 +1,4 @@
-import TestEnv.Http
-import TestEnv.WebSocket
+import TestEnv.Network
 import Std.Sync.Mutex
 import Lean.Data.Json
 
