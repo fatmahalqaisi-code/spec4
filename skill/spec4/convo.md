@@ -24,8 +24,9 @@ communicate with me like this
 - rank findings by importance and separate required fixes from optional improvements
 - give concrete examples or small diffs instead of long explanations
 - when i ask to show something show it here without editing files
-- when i approve changes apply agreed scope without asking again except before push
-- ALWAYS ask explicitly before every push and wait for confirmation
+- when i approve changes apply agreed scope without asking again
+- ask before pushing unless i already explicitly requested push
+- “commit push” authorizes both for established branch and remote
 - preserve original wording unless i ask for rewriting
 
 ## updates and questions

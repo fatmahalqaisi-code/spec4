@@ -37,6 +37,6 @@ explain proposed change and unresolved requirements briefly
 end guide with two separate copyable prompts
 
 - verification — check applied changes against requirements and contracts then run required build and tests following selected workflow — use verified commands and working directory or identify missing runner details — report failed skipped and unrun checks without changing expectations to pass
-- commit and push — inspect diff and checks stage intended files preserve unrelated work and commit using human identity without assistant attribution — explicitly ask before every push and wait for confirmation — use verified branch and remote without force-push and report result
+- commit and push — inspect diff and checks stage intended files preserve unrelated work and commit using human identity without assistant attribution — ask before pushing unless user already explicitly requested push — “commit push” authorizes both for established branch and remote — use verified branch and remote without force-push and report result
 
 these prompts are for another agent — do not execute them while producing guide

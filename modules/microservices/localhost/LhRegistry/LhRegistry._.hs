@@ -7,7 +7,7 @@ module LhRegistry
   ( Port, mkPort, RawPort (..), Length, Label, mkLabel, RawLabel (..), HostName, mkHostName, RawHost (..), IpAddress
   , HeaderName, Headers, HttpMethod, StatusCode, UrlPath (..)
   , RouteKey (..), mkRouteKey, Registration (..), Registry, RegistryState
-  , ProxyError (..), RegisterRejection (..), RegistryMethod (..), RegistryRequest (..), RegistryResponse (..)
+  , ProxyError (..), RegisterRejection (..), RegistryMethod, RegistryRequest (..), RegistryResponse (..)
   , RequestTarget (..), LhRegistryConfig (..), LhRegistryConstants (..), lhRegistryConstants
   , routeHost, hostRouteKey, classifyRequest, resolve, registerValidated, validateRegistration
   , registerStatus, lookupResponse, errorStatus, isReservedHeader, forwardedHeaders
@@ -75,7 +75,7 @@ data ProxyError = BadHost | NoRoute | UpstreamDown deriving (Eq, Show)
 -- invalid key or bad or missing port answers 400 · not listening answers 409
 data RegisterRejection = InvalidRegistration | NotListening deriving (Eq, Show)
 
-data RegistryMethod = RegistryGet | RegistryPut deriving (Eq, Show)
+type RegistryMethod = HttpMethod
 
 data RegistryRequest = RegistryRequest
   { requestMethod :: RegistryMethod, requestRouteKey :: Maybe RouteKey, requestBodyPort :: Maybe RawPort }

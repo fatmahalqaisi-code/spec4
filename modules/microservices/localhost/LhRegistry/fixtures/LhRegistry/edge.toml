@@ -1,5 +1,5 @@
 # Pure code
-# each step is one step 3 TestStep · action is a TestAction · expected is an Expectation
+# each step is one step 3 FixtureStep · action is a TestAction · expected is an Expectation
 # header names in expectations are lower case · http compares names case insensitively
 
 [cases.edge-spoofed-headers]
@@ -11,7 +11,7 @@ action.startService = { port = 51234 }
 expected = "done"
 
 [[cases.edge-spoofed-headers.steps]]
-action.callRegistry = { request = { method = "put", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", bodyPort = 51234 } }
+action.callRegistry = { request = { method = "PUT", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", bodyPort = 51234 } }
 expected.registryReplied = { response = { status = 200 } }
 
 [[cases.edge-spoofed-headers.steps]]
@@ -27,7 +27,7 @@ action.startService = { port = 51234 }
 expected = "done"
 
 [[cases.edge-host-shapes.steps]]
-action.callRegistry = { request = { method = "put", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", bodyPort = 51234 } }
+action.callRegistry = { request = { method = "PUT", host = "registry.sapi4.localhost", path = "/registrations/c7/chat", bodyPort = 51234 } }
 expected.registryReplied = { response = { status = 200 } }
 
 [[cases.edge-host-shapes.steps]]
@@ -63,7 +63,7 @@ kind = "edge"
 covers = ["otherRegistryCall", "resolves"]
 
 [[cases.edge-registry-host.steps]]
-action.callRegistry = { request = { method = "get", host = "registry.sapi4.localhost", path = "/status" } }
+action.callRegistry = { request = { method = "GET", host = "registry.sapi4.localhost", path = "/status" } }
 expected.registryReplied = { response = { status = 404 } }
 
 [[cases.edge-registry-host.steps]]
@@ -83,7 +83,7 @@ action = "startSecondProxy"
 expected = "refused"
 
 [[cases.edge-loopback-single-proxy.steps]]
-action.callRegistry = { request = { method = "get", host = "registry.sapi4.localhost", path = "/registrations/c7/chat" } }
+action.callRegistry = { request = { method = "GET", host = "registry.sapi4.localhost", path = "/registrations/c7/chat" } }
 expected.registryReplied = { response = { status = 404 } }
 # IO
 

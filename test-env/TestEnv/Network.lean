@@ -41,9 +41,11 @@ structure Conn where
 def hexOf (value : Nat) : String := String.ofList (Nat.toDigits 16 value)
 
 /-- request or status line plus headers with names in lower case · http names are case insensitive -/
+abbrev HttpHeaders := List (String × String)
+
 structure Head where
   startLine : String
-  headers : List (String × String)
+  headers : HttpHeaders
 
 def Head.header? (head : Head) (name : String) : Option String :=
   (head.headers.find? (·.1 == name.toLower)).map (·.2)
@@ -81,10 +83,27 @@ def base64 (bytes : ByteArray) : String := LeanWs.Base64.encode bytes
 
 def websocketAccept (key : String) : String := LeanWs.Handshake.acceptKey key
 
+def requestHead (port : UInt16) (method path host : String) (headers : HttpHeaders) : ByteArray :=
+  let headerLines := String.join (headers.map (fun (name, value) => s!"{name}: {value}\r\n"))
+  ascii s!"{method} {path} HTTP/1.1\r\nHost: {host}:{port}\r\n{headerLines}\r\n"
+
+def statusOf (head : Head) : Nat := (head.word 1).toNat?.getD 0
+
 /- IO -/
 
-def await {α : Type} (start : IO (IO.Promise (Except IO.Error α))) : IO α := do
+def checkCancellation : IO Unit := do
+  if ← IO.checkCanceled then throw (IO.userError "test action cancelled")
+
+def await {α : Type} (start : IO (IO.Promise (Except IO.Error α)))
+    (onCancel : IO Unit := pure ()) : IO α := do
+  checkCancellation
   let promise ← start
+  repeat
+    if ← IO.checkCanceled then
+      onCancel
+      throw (IO.userError "test action cancelled")
+    if ← promise.isResolved then break
+    IO.sleep 1
   match ← IO.wait promise.result! with
   | .ok value => pure value
   | .error failure => throw failure
@@ -106,7 +125,7 @@ def Conn.close (conn : Conn) : IO Unit := do
 
 /-- receive more bytes into the buffer · false at end of stream -/
 def Conn.fill (conn : Conn) : IO Bool := do
-  match ← (try await (conn.socket.recv? 65536) catch _ => pure none) with
+  match ← (try await (conn.socket.recv? 65536) conn.socket.cancelRecv catch _ => pure none) with
   | some bytes =>
     if bytes.size = 0 then return false
     conn.pending.modify (· ++ bytes)
@@ -134,6 +153,7 @@ partial def Conn.readToEnd (conn : Conn) : IO ByteArray := do
 def waitFor (milliseconds : Nat) (condition : IO Bool) : IO Bool := do
   let deadline := (← IO.monoMsNow) + milliseconds
   repeat
+    checkCancellation
     if ← condition then return true
     if (← IO.monoMsNow) ≥ deadline then return false
     IO.sleep 20

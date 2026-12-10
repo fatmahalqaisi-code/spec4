@@ -136,7 +136,8 @@ rules:
     title: max size rule
     instruction: |-
       * measure every generated file with `o200k_base`
-      * core test code from step 3 and core implementation code from step 5 may use up to 7000 tokens per file including review changes
+      * recommend at most 2000 tokens per core test or implementation file from steps 3 and 5
+      ! 7000 tokens is the hard limit for those files including review changes
       * for all other files keep each draft below 2500 tokens with 500 tokens reserved for human review and a hard ceiling of 3000
       ! no use of the 500-token review buffer for initial drafting under the default limit
       * count the complete file including imports comments and whitespace

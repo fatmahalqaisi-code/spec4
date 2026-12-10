@@ -38,7 +38,7 @@ all tests runners and assertions are Lean4 only regardless of implementation lan
 
 separate verification agent runs existing step 3 tests after implementation without translating them
 
-steps 3 and 5 allow up to 7000 tokens per core code file under step 1 size rule
+steps 3 and 5 recommend 2000 tokens per core code file with a hard limit of 7000
 
 implementation agent does not read tests fixtures or expected results
 

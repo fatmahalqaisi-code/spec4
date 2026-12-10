@@ -30,6 +30,12 @@ abbrev StatusCode := Nat
 
 abbrev Length := Nat
 
+abbrev UrlPath := String
+
+abbrev HttpMethod := String
+
+abbrev RegistryMethod := HttpMethod
+
 structure LhRegistryConfig where
   minPort : {value : Port // value = 1024}
   proxyPort : {value : Port // minPort.val ≤ value}
@@ -40,6 +46,9 @@ structure LhRegistryConfig where
   reservedHeaderPrefix : {value : HeaderName // value = "X-Sapi4-"}
   corporaHeader : {value : HeaderName // value = "X-Sapi4-Corpora"}
   serviceHeader : {value : HeaderName // value = "X-Sapi4-Service"}
+
+structure LhRegistryContractConfig where
+  registrationsPath : {value : UrlPath // value = "/registrations"}
 
 structure RouteKey where
   corporaId : Label
@@ -57,6 +66,22 @@ structure Header where
   value : HeaderValue
 
 abbrev Headers := List Header
+
+structure RegistryRequest where
+  method : RegistryMethod
+  host : HostName
+  path : UrlPath
+  bodyPort : Option Port
+
+structure RegistryResponse where
+  status : StatusCode
+  bodyPort : Option Port
+
+structure HttpRequest where
+  method : HttpMethod
+  host : HostName
+  pathAndQuery : UrlPath
+  headers : Headers
 
 inductive ProxyError where
   | badHost
@@ -152,5 +177,9 @@ structure LhRegistryIO where
   bindProxyExclusive : IpAddress → Port → IO Bool
   portListening : IpAddress → Port → IO Bool
   forwardStreaming : Port → IO (Except ProxyError Unit)
+
+structure LhRegistryHttp where
+  serveRegistry : RegistryRequest → IO RegistryResponse
+  serveProxied : HttpRequest → IO StatusCode
 
 end LhRegistry

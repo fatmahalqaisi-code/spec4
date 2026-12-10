@@ -46,4 +46,5 @@ keep module tests and fixtures under `modules/` and reuse root `test-env/` helpe
 
 report artifacts checks actually performed and unresolved issues
 stage generation does not authorize commit or push
-always ask explicitly before every push and wait for confirmation
+ask before pushing unless user already explicitly requested push
+“commit push” authorizes both for established branch and remote

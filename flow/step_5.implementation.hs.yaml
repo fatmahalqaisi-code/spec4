@@ -37,7 +37,7 @@ rules:
       ! no business rules validation logic or large workflows inside main
       ! no hiding effect sequencing in helpers or operator chains
       * preserve pure code and IO comment sections
-      * follow step 1 naming style and rule 14 with up to 7000 tokens per core implementation code file
+      * follow step 1 naming style and rule 14 with 2000 tokens recommended and 7000 tokens hard limit per core implementation code file
   - number: 5
     title: executable output
     instruction: |-

@@ -18,10 +18,7 @@ abbrev CaseId := String
 
 abbrev FrameText := String
 
-inductive ScenarioKind where
-  | user
-  | falls
-  | edge
+abbrev ScenarioKind := TestEnv.ScenarioKind
 
 inductive Requirement where
   | validLabel
@@ -36,8 +33,6 @@ inductive Requirement where
   | lookupCall
   | otherRegistryCall
   | proxyCall
-
-abbrev Coverage := Requirement → Bool
 
 inductive TestAction where
   | startService (port : Port)
@@ -71,22 +66,7 @@ inductive Expectation where
   | streamed (firstChunkBeforeLastSent : Bool)
   | frameReceived (frame : FrameText)
 
-structure TestStep where
-  action : TestAction
-  expected : Expectation
-
-abbrev TestSteps := List TestStep
-
 abbrev Observations := List Observation
-
-abbrev StepResults := List (Observation × TestStep)
-
-structure TestScenario where
-  kind : ScenarioKind
-  covers : Coverage
-  steps : TestSteps
-
-abbrev TestSuite := CaseId → Option TestScenario
 
 /-<proposition>the upstream received the expected method path and query with required and forbidden headers-/
 def ForwardMet (forward : ForwardExpectation) (request : HttpRequest) : Prop :=
@@ -112,80 +92,31 @@ def Meets (observation : Observation) (expectation : Expectation) : Prop :=
   | .frameReceived frame, .frameReceived expectedFrame => frame = expectedFrame
   | _, _ => False
 
-/-<proposition>a scenario passes when every step observation meets its expectation in order-/
-def ScenarioPasses (scenario : TestScenario) (observed : Observations) : Prop :=
-  let sameLength : Prop := observed.length = scenario.steps.length
-  let pairs : StepResults := observed.zip scenario.steps
-  let everyStepMet : Prop := ∀ pair ∈ pairs, Meets pair.1 pair.2.expected
-  sameLength ∧ everyStepMet
+abbrev NamedCase := TestEnv.CaseSpec Requirement
 
-/-<proposition>a case exists in the suite with its kind and coverage and passes-/
-def CasePasses (suite : TestSuite) (caseId : CaseId) (kind : ScenarioKind) (observed : Observations)
-    (covered : TestScenario → Prop) : Prop :=
-  ∃ scenario, suite caseId = some scenario ∧ scenario.kind = kind ∧ covered scenario ∧ ScenarioPasses scenario observed
-
-/-<proposition>every requirement is covered by at least one case-/
-def SuiteCoversEveryRequirement (suite : TestSuite) : Prop :=
-  ∀ requirement, ∃ caseId scenario, suite caseId = some scenario ∧ scenario.covers requirement
-
-/-<user>a service registers and a browser request by name reaches it with route headers-/
-def RegisterThenBrowse (suite : TestSuite) (observed : Observations) : Prop :=
-  let covered (scenario : TestScenario) : Prop :=
-    scenario.covers .registerCall ∧ scenario.covers .resolves ∧ scenario.covers .proxyCall ∧ scenario.covers .forwardedHeaders
-  CasePasses suite "user-register-browse" .user observed covered
-
-/-<user>a restarted service registers a new port and lookup and browsing follow it while a second service keeps its route-/
-def ReregisterNewPort (suite : TestSuite) (observed : Observations) : Prop :=
-  let covered (scenario : TestScenario) : Prop :=
-    scenario.covers .latestRegistrationWins ∧ scenario.covers .lookupCall ∧ scenario.covers .proxyCall
-  CasePasses suite "user-reregister-new-port" .user observed covered
-
-/-<user>a websocket upgrade exchanges frames and a streamed upload passes through without buffering-/
-def WebsocketAndStreaming (suite : TestSuite) (observed : Observations) : Prop :=
-  let covered (scenario : TestScenario) : Prop := scenario.covers .streamsForwarded ∧ scenario.covers .proxyCall
-  CasePasses suite "user-websocket-stream" .user observed covered
-
-/-<falls>registering before listening fails with 409 and the retry after start succeeds-/
-def RegisterBeforeListening (suite : TestSuite) (observed : Observations) : Prop :=
-  let covered (scenario : TestScenario) : Prop := scenario.covers .registerCall ∧ scenario.covers .latestRegistrationWins
-  CasePasses suite "falls-register-before-listening" .falls observed covered
-
-/-<falls>privileged or missing ports and bad keys fail with 400 and leave the registry unchanged-/
-def BadRegistrations (suite : TestSuite) (observed : Observations) : Prop :=
-  let covered (scenario : TestScenario) : Prop := scenario.covers .registerCall ∧ scenario.covers .validLabel
-  CasePasses suite "falls-bad-registrations" .falls observed covered
-
-/-<falls>a stopped service answers 502 until the same port listens again-/
-def StoppedService (suite : TestSuite) (observed : Observations) : Prop :=
-  let covered (scenario : TestScenario) : Prop := scenario.covers .upstreamFailure ∧ scenario.covers .errorStatus
-  CasePasses suite "falls-stopped-service" .falls observed covered
-
-/-<falls>unknown names answer 404 on lookup and on browsing-/
-def UnknownName (suite : TestSuite) (observed : Observations) : Prop :=
-  let covered (scenario : TestScenario) : Prop :=
-    scenario.covers .lookupCall ∧ scenario.covers .resolves ∧ scenario.covers .errorStatus
-  CasePasses suite "falls-unknown-name" .falls observed covered
-
-/-<edge>client supplied reserved headers in any letter case are dropped and the real route key sent-/
-def SpoofedHeaders (suite : TestSuite) (observed : Observations) : Prop :=
-  let covered (scenario : TestScenario) : Prop := scenario.covers .forwardedHeaders
-  CasePasses suite "edge-spoofed-headers" .edge observed covered
-
-/-<edge>uppercase hosts resolve while malformed extra or foreign suffixed hosts answer 400-/
-def HostShapes (suite : TestSuite) (observed : Observations) : Prop :=
-  let covered (scenario : TestScenario) : Prop :=
-    scenario.covers .validLabel ∧ scenario.covers .resolves ∧ scenario.covers .errorStatus
-  CasePasses suite "edge-host-shapes" .edge observed covered
-
-/-<edge>the registry host is never proxied and unknown registry calls answer 404-/
-def RegistryHostNotProxied (suite : TestSuite) (observed : Observations) : Prop :=
-  let covered (scenario : TestScenario) : Prop := scenario.covers .otherRegistryCall ∧ scenario.covers .resolves
-  CasePasses suite "edge-registry-host" .edge observed covered
-
-/-<edge>the proxy refuses network connections and a second proxy cannot start on the same port-/
-def LoopbackAndSingleProxy (suite : TestSuite) (observed : Observations) : Prop :=
-  let covered (scenario : TestScenario) : Prop := scenario.covers .loopbackOnly
-  CasePasses suite "edge-loopback-single-proxy" .edge observed covered
+def namedCases : List NamedCase := [
+  /-<user>a service registers and browser requests reach it with route headers-/
+  ⟨"user-register-browse", .user, [.registerCall, .resolves, .proxyCall, .forwardedHeaders]⟩,
+  /-<user>reregistering replaces one route while preserving another-/
+  ⟨"user-reregister-new-port", .user, [.latestRegistrationWins, .lookupCall, .proxyCall]⟩,
+  /-<user>websocket frames and uploads stream through the proxy-/
+  ⟨"user-websocket-stream", .user, [.streamsForwarded, .proxyCall]⟩,
+  /-<falls>registration before listening fails then succeeds on retry-/
+  ⟨"falls-register-before-listening", .falls, [.registerCall, .latestRegistrationWins]⟩,
+  /-<falls>bad registrations fail without changing routes-/
+  ⟨"falls-bad-registrations", .falls, [.registerCall, .validLabel]⟩,
+  /-<falls>stopped services fail until listening again-/
+  ⟨"falls-stopped-service", .falls, [.upstreamFailure, .errorStatus]⟩,
+  /-<falls>unknown routes return not found-/
+  ⟨"falls-unknown-name", .falls, [.lookupCall, .resolves, .errorStatus]⟩,
+  /-<edge>clients cannot spoof reserved identity headers-/
+  ⟨"edge-spoofed-headers", .edge, [.forwardedHeaders]⟩,
+  /-<edge>uppercase hosts resolve and malformed hosts fail-/
+  ⟨"edge-host-shapes", .edge, [.validLabel, .resolves, .errorStatus]⟩,
+  /-<edge>unsupported registry calls fail without proxying-/
+  ⟨"edge-registry-host", .edge, [.otherRegistryCall, .resolves]⟩,
+  /-<edge>network access and duplicate proxy startup fail-/
+  ⟨"edge-loopback-single-proxy", .edge, [.loopbackOnly]⟩]
 
 abbrev Msec := Nat
 
@@ -199,40 +130,38 @@ abbrev FailureReason := String
 
 abbrev Ports := List Port
 
-abbrev RawHeaders := List (HeaderName × HeaderValue)
-
-abbrev LoadedSuite := List (CaseId × TestScenario)
+abbrev RawHeaders := TestEnv.HttpHeaders
 
 structure LhRegistryTestConfig where
-  echoReadyMs : {value : Msec // value = 5000}
-  proxyStartMs : {value : Msec // value = 10000}
-  portReleaseMs : {value : Msec // value = 5000}
-  forwardWaitMs : {value : Msec // value = 2000}
-  failureGraceMs : {value : Msec // value = 300}
-  earlyBodyWaitMs : {value : Msec // value = 5000}
-  secondProxyExitMs : {value : Msec // value = 5000}
-  stepTimeoutMs : {value : Msec // value = 60000}
-  firstErrorStatus : {value : StatusCode // value = 400}
-  switchingProtocolsStatus : {value : StatusCode // value = 101}
-  websocketTextOpcode : {value : UInt8 // value = 1}
-  websocketKeyBytes : {value : ByteCount // value = 16}
-  frameMaskBytes : {value : ByteCount // value = 4}
-  uploadFillByte : {value : UInt8 // value = 97}
-  lanAddressName : {value : IpAddress // value = "lan_ipv4"}
-  echoCommand : {value : String // value = "echo"}
-  fixturesDir : {value : String // value = "modules/microservices/localhost/LhRegistry/fixtures/LhRegistry"}
-  fixtureFiles : {value : List FixtureFileName // value = ["user.toml", "falls.toml", "edge.toml"]}
+  echoReadyMs : Msec
+  proxyStartMs : Msec
+  portReleaseMs : Msec
+  forwardWaitMs : Msec
+  failureGraceMs : Msec
+  earlyBodyWaitMs : Msec
+  secondProxyExitMs : Msec
+  stepTimeoutMs : Msec
+  firstErrorStatus : StatusCode
+  switchingProtocolsStatus : StatusCode
+  websocketTextOpcode : UInt8
+  websocketKeyBytes : ByteCount
+  frameMaskBytes : ByteCount
+  uploadFillByte : UInt8
+  lanAddressName : IpAddress
+  echoCommand : String
+  fixturesDir : String
+  fixtureFiles : List FixtureFileName
 
 def lhRegistryTestConfig : LhRegistryTestConfig :=
-  { echoReadyMs := ⟨5000, rfl⟩, proxyStartMs := ⟨10000, rfl⟩, portReleaseMs := ⟨5000, rfl⟩,
-    forwardWaitMs := ⟨2000, rfl⟩, failureGraceMs := ⟨300, rfl⟩, earlyBodyWaitMs := ⟨5000, rfl⟩,
-    secondProxyExitMs := ⟨5000, rfl⟩, stepTimeoutMs := ⟨60000, rfl⟩, firstErrorStatus := ⟨400, rfl⟩,
-    switchingProtocolsStatus := ⟨101, rfl⟩, websocketTextOpcode := ⟨1, rfl⟩, websocketKeyBytes := ⟨16, rfl⟩,
-    frameMaskBytes := ⟨4, rfl⟩, uploadFillByte := ⟨97, rfl⟩, lanAddressName := ⟨"lan_ipv4", rfl⟩,
-    echoCommand := ⟨"echo", rfl⟩, fixturesDir := ⟨"modules/microservices/localhost/LhRegistry/fixtures/LhRegistry", rfl⟩,
-    fixtureFiles := ⟨["user.toml", "falls.toml", "edge.toml"], rfl⟩ }
+  { echoReadyMs := 5000, proxyStartMs := 10000, portReleaseMs := 5000,
+    forwardWaitMs := 2000, failureGraceMs := 300, earlyBodyWaitMs := 5000,
+    secondProxyExitMs := 5000, stepTimeoutMs := 60000, firstErrorStatus := 400,
+    switchingProtocolsStatus := 101, websocketTextOpcode := 1, websocketKeyBytes := 16,
+    frameMaskBytes := 4, uploadFillByte := 97, lanAddressName := "lan_ipv4",
+    echoCommand := "echo", fixturesDir := "modules/microservices/localhost/LhRegistry/fixtures/LhRegistry",
+    fixtureFiles := ["user.toml", "falls.toml", "edge.toml"] }
 
-deriving instance DecidableEq for Header, RegistryResponse, HttpRequest, Requirement, ScenarioKind
+deriving instance DecidableEq for Header, RegistryResponse, HttpRequest, Requirement
 
 instance (forward : ForwardExpectation) (request : HttpRequest) : Decidable (ForwardMet forward request) := by
   dsimp only [ForwardMet]; infer_instance
@@ -248,19 +177,6 @@ instance (forwardedRequest : Option HttpRequest) (forward : ForwardExpectation) 
 instance (observation : Observation) (expectation : Expectation) : Decidable (Meets observation expectation) := by
   cases observation <;> cases expectation <;> dsimp only [Meets] <;> (try split) <;> infer_instance
 
-instance (scenario : TestScenario) (observed : Observations) : Decidable (ScenarioPasses scenario observed) := by
-  dsimp only [ScenarioPasses]; infer_instance
-
-instance (suite : TestSuite) (caseId : CaseId) (kind : ScenarioKind) (observed : Observations)
-    (covered : TestScenario → Prop) [DecidablePred covered] :
-    Decidable (CasePasses suite caseId kind observed covered) :=
-  match found : suite caseId with
-  | none => isFalse (fun ⟨_, stored, _⟩ => by rw [found] at stored; exact nomatch stored)
-  | some scenario =>
-    if passes : scenario.kind = kind ∧ covered scenario ∧ ScenarioPasses scenario observed then
-      isTrue ⟨scenario, found, passes⟩
-    else isFalse (fun ⟨_, stored, rest⟩ => passes (by rw [found] at stored; cases stored; exact rest))
-
 def allRequirements : List Requirement :=
   [.validLabel, .latestRegistrationWins, .resolves, .loopbackOnly, .streamsForwarded, .upstreamFailure,
    .errorStatus, .forwardedHeaders, .registerCall, .lookupCall, .otherRegistryCall, .proxyCall]
@@ -268,81 +184,17 @@ def allRequirements : List Requirement :=
 theorem allRequirements_complete (requirement : Requirement) : requirement ∈ allRequirements := by
   cases requirement <;> simp [allRequirements]
 
-def suiteOf (loadedSuite : LoadedSuite) : TestSuite :=
-  fun caseId =>
-    let entry := loadedSuite.find? (fun candidate => candidate.1 == caseId)
-    entry.map (fun found => found.2)
-
-def coveredBy (suite : TestSuite) (caseId : CaseId) (requirement : Requirement) : Bool :=
-  match suite caseId with
-  | some scenario => scenario.covers requirement
-  | none => false
-
-theorem coveredBy_sound {suite : TestSuite} {caseId : CaseId} {requirement : Requirement}
-    (covered : coveredBy suite caseId requirement = true) :
-    ∃ scenario, suite caseId = some scenario ∧ scenario.covers requirement = true := by
-  unfold coveredBy at covered
-  split at covered
-  next scenario found => exact ⟨scenario, found, covered⟩
-  next => exact nomatch covered
-
-instance (loadedSuite : LoadedSuite) : Decidable (SuiteCoversEveryRequirement (suiteOf loadedSuite)) :=
-  if covered : ∀ requirement ∈ allRequirements, ∃ entry ∈ loadedSuite, coveredBy (suiteOf loadedSuite) entry.1 requirement = true then
-    isTrue (fun requirement => by
-      obtain ⟨entry, _, entryCovers⟩ := covered requirement (allRequirements_complete requirement)
-      obtain ⟨scenario, stored, scenarioCovers⟩ := coveredBy_sound entryCovers
-      exact ⟨entry.1, scenario, stored, scenarioCovers⟩)
-  else isFalse (fun everyCovered => covered (fun requirement _ => by
-      obtain ⟨caseId, scenario, stored, scenarioCovers⟩ := everyCovered requirement
-      unfold suiteOf at stored
-      match search : loadedSuite.find? (fun candidate => candidate.1 == caseId) with
-      | none => simp only [search, Option.map_none] at stored; exact nomatch stored
-      | some found =>
-        simp only [search, Option.map_some, Option.some.injEq] at stored
-        have sameId : found.1 = caseId := by simpa using List.find?_some search
-        refine ⟨found, List.mem_of_find?_eq_some search, ?_⟩
-        simp [coveredBy, suiteOf, sameId, search, stored, scenarioCovers]))
-
-structure NamedCase where
-  caseId : CaseId
-  passes : TestSuite → Observations → Prop
-  decidePasses : ∀ suite observed, Decidable (passes suite observed)
-
-def namedCases : List NamedCase := [
-  ⟨"user-register-browse", RegisterThenBrowse, fun _ _ => by dsimp only [RegisterThenBrowse]; infer_instance⟩,
-  ⟨"user-reregister-new-port", ReregisterNewPort, fun _ _ => by dsimp only [ReregisterNewPort]; infer_instance⟩,
-  ⟨"user-websocket-stream", WebsocketAndStreaming, fun _ _ => by dsimp only [WebsocketAndStreaming]; infer_instance⟩,
-  ⟨"falls-register-before-listening", RegisterBeforeListening, fun _ _ => by dsimp only [RegisterBeforeListening]; infer_instance⟩,
-  ⟨"falls-bad-registrations", BadRegistrations, fun _ _ => by dsimp only [BadRegistrations]; infer_instance⟩,
-  ⟨"falls-stopped-service", StoppedService, fun _ _ => by dsimp only [StoppedService]; infer_instance⟩,
-  ⟨"falls-unknown-name", UnknownName, fun _ _ => by dsimp only [UnknownName]; infer_instance⟩,
-  ⟨"edge-spoofed-headers", SpoofedHeaders, fun _ _ => by dsimp only [SpoofedHeaders]; infer_instance⟩,
-  ⟨"edge-host-shapes", HostShapes, fun _ _ => by dsimp only [HostShapes]; infer_instance⟩,
-  ⟨"edge-registry-host", RegistryHostNotProxied, fun _ _ => by dsimp only [RegistryHostNotProxied]; infer_instance⟩,
-  ⟨"edge-loopback-single-proxy", LoopbackAndSingleProxy, fun _ _ => by dsimp only [LoopbackAndSingleProxy]; infer_instance⟩]
-
-instance : Lean.FromJson UInt16 where
-  fromJson? json := do
-    let portNumber : Nat ← Lean.fromJson? json
-    let inRange : Bool := portNumber < UInt16.size
-    if inRange then pure portNumber.toUInt16 else throw s!"port {portNumber} out of range"
-
-deriving instance Lean.FromJson for ScenarioKind, Requirement, RegistryMethod, Header, RegistryRequest, RegistryResponse,
+deriving instance Lean.FromJson for Requirement, Header, RegistryRequest, RegistryResponse,
   HttpRequest, TestAction, ForwardExpectation, Expectation
 
 @[instance_reducible] def derivedExpectation : Lean.FromJson Expectation := inferInstance
-
-def optionalField {α : Type} [Lean.FromJson α] (json : Lean.Json) (key : String) : Except String (Option α) :=
-  match json.getObjVal? key with
-  | .ok value => some <$> Lean.fromJson? value
-  | .error _ => pure none
 
 instance (priority := high) : Lean.FromJson Expectation where
   fromJson? json := match json.getObjVal? "proxyReplied" with
     | .ok replyFields => do
       let status ← replyFields.getObjValAs? StatusCode "status"
-      let upstreamPort ← optionalField replyFields "upstreamPort"
-      let forward ← optionalField replyFields "forward"
+      let upstreamPort ← TestEnv.optionalField replyFields "upstreamPort"
+      let forward ← TestEnv.optionalField replyFields "forward"
       pure (.proxyReplied status upstreamPort forward)
     | .error _ => derivedExpectation.fromJson? json
 
@@ -357,22 +209,11 @@ structure FixtureStep where
   stream : Option StreamSize
 deriving Lean.FromJson
 
-structure FixtureCase where
-  kind : ScenarioKind
-  covers : List Requirement
-  steps : Array FixtureStep
-deriving Lean.FromJson
-
-structure LoadedStep where
-  step : TestStep
-  stream : Option StreamSize
+abbrev LoadedStep := FixtureStep
 
 abbrev LoadedSteps := List LoadedStep
 
-structure LoadedCase where
-  caseId : CaseId
-  scenario : TestScenario
-  steps : LoadedSteps
+abbrev LoadedCase := TestEnv.LoadedCase Requirement FixtureStep
 
 abbrev LoadedCases := List LoadedCase
 
@@ -398,14 +239,6 @@ inductive CaseVerdict where
   | skipped (reason : FailureReason)
 
 abbrev CaseVerdicts := List (CaseId × CaseVerdict)
-
-def loadedCaseOf (caseId : CaseId) (fixture : FixtureCase) : LoadedCase :=
-  let loadedStep (fixtureStep : FixtureStep) : LoadedStep :=
-    { step := { action := fixtureStep.action, expected := fixtureStep.expected }, stream := fixtureStep.stream }
-  let steps : LoadedSteps := fixture.steps.toList.map loadedStep
-  let covers : Coverage := fun requirement => fixture.covers.contains requirement
-  let testSteps : TestSteps := steps.map (fun loaded => loaded.step)
-  { caseId, steps, scenario := { kind := fixture.kind, covers, steps := testSteps } }
 
 def bodyPort? (body : String) : Option Port :=
   let json := (Lean.Json.parse body).toOption
@@ -441,25 +274,19 @@ def isBodyStartRecord : EchoRecord → Bool
   | .bodyStart _ => true
   | _ => false
 
-def headerLines (headers : RawHeaders) : String :=
-  String.join (headers.map (fun (name, value) => s!"{name}: {value}\r\n"))
-
-def requestHead (proxyPort : Port) (method : HttpMethod) (pathAndQuery : UrlPath) (host : HostName) (headers : RawHeaders) : ByteArray :=
-  TestEnv.ascii s!"{method} {pathAndQuery} HTTP/1.1\r\nHost: {host}:{proxyPort}\r\n{headerLines headers}\r\n"
-
-def statusOf (head : TestEnv.Head) : StatusCode := ((head.word 1).toNat?).getD 0
-
 def rawHeadersOf (headers : Headers) : RawHeaders := headers.map (fun header => (header.name, header.value))
 
 def registryBody (request : RegistryRequest) : HttpMethod × String :=
-  match request.method, request.bodyPort with
-  | .get, _ => ("GET", "")
-  | .put, some port => ("PUT", s!"\{\"port\": {port}}")
-  | .put, none => ("PUT", "{}")
+  let body := if request.method == "PUT" then
+    match request.bodyPort with
+    | some port => s!"\{\"port\": {port}}"
+    | none => "{}"
+    else ""
+  (request.method, body)
 
 def chunkFrame (config : LhRegistryTestConfig) (stream : StreamSize) : ByteArray :=
   let sizeLine := TestEnv.ascii (TestEnv.hexOf stream.chunkBytes ++ "\r\n")
-  let filler := ByteArray.mk (Array.replicate stream.chunkBytes config.uploadFillByte.val)
+  let filler := ByteArray.mk (Array.replicate stream.chunkBytes config.uploadFillByte)
   sizeLine ++ filler ++ TestEnv.ascii "\r\n"
 
 def describe : Observation → String
@@ -475,16 +302,9 @@ def describe : Observation → String
   | .streamed early => s!"streamed first chunk before last sent {early}"
   | .frameReceived frame => s!"frame {frame}"
 
-def caseVerdictOf (suite : TestSuite) (caseId : CaseId) (observed : Observations) : CaseVerdict :=
-  match namedCases.find? (fun named => named.caseId == caseId) with
-  | some named =>
-    letI := named.decidePasses suite observed
-    if decide (named.passes suite observed) then .passed else .failed "named case proposition does not hold"
-  | none => .failed "no named step 3 proposition for this case id"
-
 /- IO -/
 
-abbrev EchoChild := IO.Process.Child { stdin := .null, stdout := .piped, stderr := .null }
+abbrev EchoChild := TestEnv.CapturedProcess
 
 abbrev ProxyChild := IO.Process.Child { stdin := .null, stdout := .null, stderr := .null }
 
@@ -507,47 +327,31 @@ structure LhRegistryTestEnv where
   cleanup : IO Unit
 
 def loadFixture (path : System.FilePath) : IO LoadedFile := do
-  let input := Lean.Parser.mkInputContext (← IO.FS.readFile path) path.toString
-  let table ← match ← (Lake.Toml.loadToml input).toBaseIO with
-    | .ok table => pure table
-    | .error log => throw (IO.userError s!"{path}: {← log.toList.mapM (fun message => message.toString)}")
-  let casesEntry := table.items.find? (fun entry => TestEnv.keyName entry.1 == "cases")
-  let some (_, Lake.Toml.Value.table _ cases) := casesEntry | throw (IO.userError s!"{path}: no cases")
-  let decodeCase (entry : Lean.Name × Lake.Toml.Value) : IO LoadedCase :=
-    let caseId := TestEnv.keyName entry.1
-    match (Lean.fromJson? (TestEnv.jsonOf entry.2) : Except String FixtureCase) with
-    | .ok fixture => pure (loadedCaseOf caseId fixture)
-    | .error message => throw (IO.userError s!"{path} {caseId}: {message}")
-  let loaded ← cases.items.toList.mapM decodeCase
-  let environment := (TestEnv.jsonOf (.table .missing table)).getObjValD "environment"
+  let (cases, environment) ← TestEnv.loadCases (requirement := Requirement) (step := FixtureStep) path
   let proxyPort := (environment.getObjValAs? Port "proxy_port").toOption
-  pure { cases := loaded, proxyPort }
+  pure { cases, proxyPort }
 
-partial def readEcho (runner : RunnerState) (stream : IO.FS.Handle) : IO Unit := do
-  let line ← stream.getLine
-  if line.isEmpty then return
+def recordEcho (runner : RunnerState) (line : String) : IO Unit := do
   match echoRecordOf line with
   | some (.ready port) => runner.readyPorts.modify (fun ports => port :: ports)
   | some record => runner.records.modify (fun records => records.push record)
   | none => pure ()
-  readEcho runner stream
 
 def startEcho (runner : RunnerState) (port : Port) : IO Observation := do
-  let arguments := #[runner.config.echoCommand.val, toString port]
-  let child ← IO.Process.spawn { cmd := runner.selfExe, args := arguments, stdin := .null, stdout := .piped, stderr := .null }
+  let arguments := #[runner.config.echoCommand, toString port]
+  let child ← TestEnv.startCaptured runner.selfExe arguments (recordEcho runner)
   runner.echoes.modify (fun echoes => (port, child) :: echoes)
-  discard <| IO.asTask (prio := .dedicated) (readEcho runner child.stdout)
   let echoReady : IO Bool := do pure ((← runner.readyPorts.get).contains port)
-  let ready ← TestEnv.waitFor runner.config.echoReadyMs.val echoReady
+  let ready ← TestEnv.waitFor runner.config.echoReadyMs echoReady
   pure (if ready then .done else .refused)
 
 def stopEcho (runner : RunnerState) (port : Port) : IO Observation := do
   let (stopping, kept) := (← runner.echoes.get).partition (fun entry => entry.1 == port)
-  stopping.forM (fun entry => do entry.2.kill; discard entry.2.wait)
+  stopping.forM (fun entry => TestEnv.stopCaptured entry.2)
   runner.echoes.set kept
   runner.readyPorts.modify (fun ports => ports.filter (fun readyPort => readyPort != port))
   let portReleased : IO Bool := not <$> TestEnv.canConnect (TestEnv.loopbackAt port)
-  let released ← TestEnv.waitFor runner.config.portReleaseMs.val portReleased
+  let released ← TestEnv.waitFor runner.config.portReleaseMs portReleased
   pure (if !stopping.isEmpty ∧ released then .done else .refused)
 
 def spawnProxy (runner : RunnerState) : IO ProxyChild :=
@@ -556,7 +360,7 @@ def spawnProxy (runner : RunnerState) : IO ProxyChild :=
 def startProxy (runner : RunnerState) : IO Unit := do
   runner.proxy.set (some (← spawnProxy runner))
   let proxyListening := TestEnv.canConnect (TestEnv.loopbackAt runner.proxyPort)
-  unless ← TestEnv.waitFor runner.config.proxyStartMs.val proxyListening do
+  unless ← TestEnv.waitFor runner.config.proxyStartMs proxyListening do
     throw (IO.userError s!"the proxy did not listen at 127.0.0.1:{runner.proxyPort}")
 
 def cleanup (runner : RunnerState) : IO Unit := do
@@ -568,7 +372,7 @@ def cleanup (runner : RunnerState) : IO Unit := do
     discard child.wait
   runner.proxy.set none
   let proxyReleased : IO Bool := not <$> TestEnv.canConnect (TestEnv.loopbackAt runner.proxyPort)
-  discard <| TestEnv.waitFor runner.config.portReleaseMs.val proxyReleased
+  discard <| TestEnv.waitFor runner.config.portReleaseMs proxyReleased
   runner.records.set #[]
 
 def firstRecordSince (runner : RunnerState) (mark : Nat) (wanted : EchoRecord → Bool) : IO (Option EchoRecord) := do
@@ -579,29 +383,29 @@ def callRegistry (runner : RunnerState) (request : RegistryRequest) : IO Observa
   let (method, body) := registryBody request
   let bodyHeaders : RawHeaders := if body.isEmpty then [] else [("Content-Type", "application/json"), ("Content-Length", toString body.utf8ByteSize)]
   let conn ← TestEnv.Conn.open (TestEnv.loopbackAt runner.proxyPort)
-  conn.send (requestHead runner.proxyPort method request.path request.host (bodyHeaders ++ [("Connection", "close")]) ++ TestEnv.ascii body)
+  conn.send (TestEnv.requestHead runner.proxyPort method request.path request.host (bodyHeaders ++ [("Connection", "close")]) ++ TestEnv.ascii body)
   let some head ← conn.readHead | throw (IO.userError "the registry closed without a reply")
   let reply := TestEnv.textOf (← conn.readWholeBody head (toEnd := true))
   conn.close
-  pure (.registryReplied { status := statusOf head, bodyPort := bodyPort? reply })
+  pure (.registryReplied { status := TestEnv.statusOf head, bodyPort := bodyPort? reply })
 
 def callProxy (runner : RunnerState) (request : HttpRequest) : IO StepOutcome := do
   let config := runner.config
   let mark := (← runner.records.get).size
   let upgradeRequested := request.headers.any (fun header => header.name.toLower == "upgrade")
-  let websocketKey := TestEnv.base64 (← TestEnv.randomBytes config.websocketKeyBytes.val)
+  let websocketKey := TestEnv.base64 (← TestEnv.randomBytes config.websocketKeyBytes)
   let addedHeaders : RawHeaders := if upgradeRequested then [("Sec-WebSocket-Key", websocketKey), ("Sec-WebSocket-Version", "13")] else [("Connection", "close")]
   let conn ← TestEnv.Conn.open (TestEnv.loopbackAt runner.proxyPort)
-  conn.send (requestHead runner.proxyPort request.method request.pathAndQuery request.host (rawHeadersOf request.headers ++ addedHeaders))
+  conn.send (TestEnv.requestHead runner.proxyPort request.method request.pathAndQuery request.host (rawHeadersOf request.headers ++ addedHeaders))
   let some head ← conn.readHead | return .broken "the proxy closed without a reply"
-  let status := statusOf head
-  let upgraded := upgradeRequested ∧ status = config.switchingProtocolsStatus.val
+  let status := TestEnv.statusOf head
+  let upgraded := upgradeRequested ∧ status = config.switchingProtocolsStatus
   let acceptValid := head.header? "sec-websocket-accept" == some (TestEnv.websocketAccept websocketKey)
   if upgraded ∧ !acceptValid then return .broken "the 101 reply has no valid Sec-WebSocket-Accept for the sent key"
   if upgraded then runner.upgraded.set (some conn) else do
     discard <| conn.readWholeBody head (toEnd := true)
     conn.close
-  let forwardWaitMs := if status < config.firstErrorStatus.val then config.forwardWaitMs.val else config.failureGraceMs.val
+  let forwardWaitMs := if status < config.firstErrorStatus then config.forwardWaitMs else config.failureGraceMs
   let requestRecorded : IO Bool := do pure (← firstRecordSince runner mark isRequestRecord).isSome
   discard <| TestEnv.waitFor forwardWaitMs requestRecorded
   match ← firstRecordSince runner mark isRequestRecord with
@@ -615,11 +419,11 @@ def streamProxy (runner : RunnerState) (request : HttpRequest) (stream : Option 
   let mark := (← runner.records.get).size
   let conn ← TestEnv.Conn.open (TestEnv.loopbackAt runner.proxyPort)
   let streamHeaders : RawHeaders := [("Transfer-Encoding", "chunked"), ("Connection", "close")]
-  conn.send (requestHead runner.proxyPort request.method request.pathAndQuery request.host (rawHeadersOf request.headers ++ streamHeaders))
+  conn.send (TestEnv.requestHead runner.proxyPort request.method request.pathAndQuery request.host (rawHeadersOf request.headers ++ streamHeaders))
   let chunk := chunkFrame runner.config size
   (List.replicate (chunkCount - 1) chunk).forM conn.send
   let bodyStarted : IO Bool := do pure (← firstRecordSince runner mark isBodyStartRecord).isSome
-  let firstChunkBeforeLastSent ← TestEnv.waitFor runner.config.earlyBodyWaitMs.val bodyStarted
+  let firstChunkBeforeLastSent ← TestEnv.waitFor runner.config.earlyBodyWaitMs bodyStarted
   conn.send (chunk ++ TestEnv.ascii "0\r\n\r\n")
   let some head ← conn.readHead | return .broken "the proxy closed the upload without a reply"
   discard <| conn.readWholeBody head (toEnd := true)
@@ -628,15 +432,15 @@ def streamProxy (runner : RunnerState) (request : HttpRequest) (stream : Option 
 
 def sendFrame (runner : RunnerState) (frame : FrameText) : IO StepOutcome := do
   let some conn ← runner.upgraded.get | return .broken "no upgraded websocket connection"
-  conn.send (TestEnv.frameBytes frame (some (← TestEnv.randomBytes runner.config.frameMaskBytes.val)))
+  conn.send (TestEnv.frameBytes frame (some (← TestEnv.randomBytes runner.config.frameMaskBytes)))
   match ← conn.readFrame with
   | some (opcode, payload) =>
-    let textFrame := opcode == runner.config.websocketTextOpcode.val
+    let textFrame := opcode == runner.config.websocketTextOpcode
     pure (if textFrame then .observed (.frameReceived (TestEnv.textOf payload)) else .broken s!"expected a text frame got opcode {opcode}")
   | none => pure (.broken "the websocket closed before a frame arrived")
 
 def connectFromNetwork (runner : RunnerState) (address : IpAddress) : IO StepOutcome := do
-  if address != runner.config.lanAddressName.val then return .broken s!"unknown address {address}"
+  if address != runner.config.lanAddressName then return .broken s!"unknown address {address}"
   let some lanAddress ← TestEnv.lanAddress? | return .skipped "no non-loopback IPv4 address on this machine"
   let reachedFromNetwork ← TestEnv.canConnect (.v4 ⟨lanAddress, runner.proxyPort⟩)
   pure (.observed (if reachedFromNetwork then .done else .refused))
@@ -644,7 +448,7 @@ def connectFromNetwork (runner : RunnerState) (address : IpAddress) : IO StepOut
 def startSecondProxy (runner : RunnerState) : IO Observation := do
   let second ← spawnProxy runner
   let secondExited : IO Bool := do pure (← second.tryWait).isSome
-  if ← TestEnv.waitFor runner.config.secondProxyExitMs.val secondExited then
+  if ← TestEnv.waitFor runner.config.secondProxyExitMs secondExited then
     let exitCode ← second.wait
     pure (if exitCode == 0 then .done else .refused)
   else
@@ -653,7 +457,7 @@ def startSecondProxy (runner : RunnerState) : IO Observation := do
     pure .done
 
 def runAction (runner : RunnerState) (loaded : LoadedStep) : IO StepOutcome :=
-  match loaded.step.action with
+  match loaded.action with
   | .startService port => .observed <$> startEcho runner port
   | .stopService port => .observed <$> stopEcho runner port
   | .callRegistry request => .observed <$> callRegistry runner request
@@ -664,12 +468,8 @@ def runAction (runner : RunnerState) (loaded : LoadedStep) : IO StepOutcome :=
   | .startSecondProxy => .observed <$> startSecondProxy runner
 
 def runWithTimeout (runner : RunnerState) (loaded : LoadedStep) : IO StepOutcome := do
-  let timeoutMs := runner.config.stepTimeoutMs.val
-  let work ← IO.asTask (prio := .dedicated) (runAction runner loaded)
-  let timer ← IO.asTask (prio := .dedicated) (do IO.sleep timeoutMs.toUInt32; pure (StepOutcome.broken s!"timed out after {timeoutMs} ms"))
-  match ← IO.waitAny [work, timer] with
-  | .ok outcome => pure outcome
-  | .error failure => pure (.broken (toString failure))
+  try TestEnv.withTimeout runner.config.stepTimeoutMs (runAction runner loaded)
+  catch failure => pure (.broken (toString failure))
 
 def lhRegistryTestEnv (runner : RunnerState) : LhRegistryTestEnv :=
   { startProxy := startProxy runner, runStep := runWithTimeout runner, cleanup := cleanup runner }
@@ -679,7 +479,7 @@ def runSteps (env : LhRegistryTestEnv) (stepNumber : Nat) : LoadedSteps → IO (
   | loaded :: rest => do
     match ← env.runStep loaded with
     | .observed observation =>
-      let met := decide (Meets observation loaded.step.expected)
+      let met := decide (Meets observation loaded.expected)
       IO.println s!"    {if met then "ok  " else "FAIL"} step {stepNumber} · {describe observation}"
       let later ← runSteps env (stepNumber + 1) rest
       pure (later.map (fun observations => observation :: observations))
@@ -690,14 +490,17 @@ def runSteps (env : LhRegistryTestEnv) (stepNumber : Nat) : LoadedSteps → IO (
       IO.println s!"    FAIL step {stepNumber} · {reason}"
       pure (.error (.failed reason))
 
-def runCase (env : LhRegistryTestEnv) (suite : TestSuite) (loaded : LoadedCase) : IO CaseVerdict := do
+def runCase (env : LhRegistryTestEnv) (loaded : LoadedCase) : IO CaseVerdict := do
   IO.println s!"  {loaded.caseId}"
   let stepResults ← try
     env.startProxy
-    runSteps env 1 loaded.steps
+    runSteps env 1 loaded.fixture.steps.toList
   finally env.cleanup
   let verdict := match stepResults with
-    | .ok observed => caseVerdictOf suite loaded.caseId observed
+    | .ok observed =>
+      let steps := loaded.fixture.steps.toList
+      let allMet := observed.length == steps.length && (observed.zip steps).all (fun (actual, step) => decide (Meets actual step.expected))
+      if allMet then .passed else .failed "scenario observations do not meet expectations"
     | .error stopped => stopped
   let verdictText := match verdict with
     | .passed => s!"PASS {loaded.caseId}"
@@ -718,8 +521,8 @@ def runTests (proxyExe : ExePath) (fixturesDir : Option System.FilePath) : IO UI
     IO.println s!"unavailable prerequisite · no proxy executable at {proxyExe}"
     IO.println "total 0 · passed 0 · failed 0 · skipped 0 · unavailable 1"
     return 1
-  let dir := fixturesDir.getD config.fixturesDir.val
-  let files ← config.fixtureFiles.val.mapM (fun (fileName : FixtureFileName) => loadFixture (dir / fileName))
+  let dir := fixturesDir.getD config.fixturesDir
+  let files ← config.fixtureFiles.mapM (fun (fileName : FixtureFileName) => loadFixture (dir / fileName))
   let loadedCases : LoadedCases := (files.map (fun file => file.cases)).flatten
   let caseIds := loadedCases.map (fun loaded => loaded.caseId)
   if caseIds.eraseDups.length ≠ caseIds.length then throw (IO.userError "duplicate case ids in the fixtures")
@@ -732,13 +535,13 @@ def runTests (proxyExe : ExePath) (fixturesDir : Option System.FilePath) : IO UI
   let records ← IO.mkRef #[]
   let upgraded ← IO.mkRef none
   let runner : RunnerState := { config, proxyExe, selfExe, proxyPort, proxy, echoes, readyPorts, records, upgraded }
-  let suite := suiteOf (loadedCases.map (fun loaded => (loaded.caseId, loaded.scenario)))
   IO.println s!"LhRegistry step 3 · {loadedCases.length} cases from {dir}"
   let tests : LSpec.Spec := do
     sequential do
       for loaded in loadedCases do
         it loaded.caseId do
-          let verdict ← runCase (lhRegistryTestEnv runner) suite loaded
+          TestEnv.assertResult (TestEnv.checkCase namedCases loaded)
+          let verdict ← runCase (lhRegistryTestEnv runner) loaded
           match verdict with
           | .passed => pure ()
           | .failed reason => LSpec.fail reason
@@ -746,7 +549,7 @@ def runTests (proxyExe : ExePath) (fixturesDir : Option System.FilePath) : IO UI
       for (caseId, _) in missingNamedCases loadedCases do
         it caseId (LSpec.fail "named in step 3 but missing from the fixtures")
       it "every requirement is covered by a case" do
-        TestEnv.assertRequirement "a requirement has no covering case" (SuiteCoversEveryRequirement suite)
+        LSpec.expect (TestEnv.coversAll allRequirements loadedCases) "a requirement has no covering case"
   LSpec.lspecMain tests []
 
 end LhRegistry
@@ -754,7 +557,7 @@ end LhRegistry
 def main (arguments : List String) : IO UInt32 :=
   match arguments with
   | [command, port] =>
-    if command == LhRegistry.lhRegistryTestConfig.echoCommand.val then
+    if command == LhRegistry.lhRegistryTestConfig.echoCommand then
       match port.toNat? with
       | some portNumber => TestEnv.runEcho portNumber.toUInt16
       | none => throw (IO.userError s!"bad echo port {port}")

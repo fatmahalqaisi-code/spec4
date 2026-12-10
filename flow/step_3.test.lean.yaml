@@ -36,10 +36,10 @@ rules:
     title: step 1 code style and max size rule
     instruction: |-
       * follow step 1 naming and flat named `let` style with pure code and IO comment sections
-      * allow executable test helpers and `main : IO Unit` as exceptions to step 1 specification-only rules
+      * allow executable test helpers and a runner returning a nonzero exit code on failure as exceptions to step 1 specification-only rules
       * use one short sentence per test in `/-<user>...-/` `/-<falls>...-/` or `/-<edge>...-/` instead of proposition comments
       * separate fixture data and environment settings with `# Pure code` and `# IO`
-      * follow step 1 rule 14 with up to 7000 tokens per core test code file
+      * follow step 1 rule 14 with 2000 tokens recommended and 7000 tokens hard limit per core test code file
   - number: 6
     title: test environment and interface
     instruction: |-

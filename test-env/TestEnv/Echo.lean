@@ -6,7 +6,32 @@ open Std.Internal.UV Lean
 
 namespace TestEnv
 
+/- Pure code -/
+
+abbrev CapturedChild := IO.Process.Child { stdin := .null, stdout := .piped, stderr := .null }
+
+structure CapturedProcess where
+  child : CapturedChild
+  reader : Task (Except IO.Error Unit)
+
 /- IO -/
+
+partial def readLines (stream : IO.FS.Handle) (receive : String → IO Unit) : IO Unit := do
+  let line ← stream.getLine
+  unless line.isEmpty do
+    receive line
+    readLines stream receive
+
+def startCaptured (executable : String) (arguments : Array String)
+    (receive : String → IO Unit) : IO CapturedProcess := do
+  let child ← IO.Process.spawn { cmd := executable, args := arguments, stdin := .null, stdout := .piped, stderr := .null }
+  let reader ← IO.asTask (prio := .dedicated) (readLines child.stdout receive)
+  pure { child, reader }
+
+def stopCaptured (process : CapturedProcess) : IO Unit := do
+  try process.child.kill catch _ => pure ()
+  discard process.child.wait
+  discard <| IO.wait process.reader
 
 def emit (lock : Std.BaseMutex) (event : Json) : IO Unit := do
   lock.lock

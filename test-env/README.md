@@ -6,9 +6,9 @@ import `TestEnv` or individual helpers
 
 | module | purpose |
 | --- | --- |
-| `TestEnv` | imports shared helpers plus assertions and TOML fixtures |
+| `TestEnv` | assertions fixtures case metadata and cancellable timeouts |
 | `TestEnv.Network` | sockets HTTP streaming and websockets |
-| `TestEnv.Echo` | local HTTP and websocket service |
+| `TestEnv.Echo` | local HTTP and websocket service plus captured process lifecycle |
 | `TestEnv.Checks` | shared environment tests |
 
 LSpec and LeanWs revisions are pinned in root `lakefile.toml` and `lake-manifest.json`
@@ -36,6 +36,10 @@ application implementation stays in its separate repository
 reuse helpers before adding protocol code
 
 add browser or other adapters here when a module needs them
+
+use `withTimeout` with cooperative `TestEnv` socket and wait helpers
+
+it stops its timer and joins cancelled work before returning
 
 keep assertions runners and scenarios in Lean4
 

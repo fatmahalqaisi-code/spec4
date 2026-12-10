@@ -14,33 +14,6 @@ boundary localhost HTTP only
 
 /- Pure code -/
 
-abbrev UrlPath := String
-
-abbrev HttpMethod := String
-
-structure LhRegistryContractConfig where
-  registrationsPath : {value : UrlPath // value = "/registrations"}
-
-inductive RegistryMethod where
-  | get
-  | put
-
-structure RegistryRequest where
-  method : RegistryMethod
-  host : HostName
-  path : UrlPath
-  bodyPort : Option Port
-
-structure RegistryResponse where
-  status : StatusCode
-  bodyPort : Option Port
-
-structure HttpRequest where
-  method : HttpMethod
-  host : HostName
-  pathAndQuery : UrlPath
-  headers : Headers
-
 /-<contract>registry.sapi4.localhost /registrations/c7/chat -> route key c7 chat-/
 /-<contract>c7.chat.sapi4.localhost /registrations/c7/chat -> not a registry call-/
 def RegistryEndpoint (config : LhRegistryConfig) (contractConfig : LhRegistryContractConfig)
@@ -58,7 +31,7 @@ def RegistryEndpoint (config : LhRegistryConfig) (contractConfig : LhRegistryCon
 def RegisterCall (config : LhRegistryConfig) (contractConfig : LhRegistryContractConfig)
     (routeKey : RouteKey) (request : RegistryRequest) (listeningAtLoopback accepted : Bool)
     (registryBefore registryAfter : Registry) (response : RegistryResponse) : Prop :=
-  let isRegisterCall : Prop := RegistryEndpoint config contractConfig routeKey request ∧ request.method = .put
+  let isRegisterCall : Prop := RegistryEndpoint config contractConfig routeKey request ∧ request.method = "PUT"
   let portInBody (port : Port) : Prop := request.bodyPort = some port
   let requestShapeValid : Prop :=
     ValidRouteKey config routeKey ∧ ∃ port, portInBody port ∧ config.minPort.val ≤ port
@@ -79,7 +52,7 @@ def RegisterCall (config : LhRegistryConfig) (contractConfig : LhRegistryContrac
 def LookupCall (config : LhRegistryConfig) (contractConfig : LhRegistryContractConfig)
     (routeKey : RouteKey) (request : RegistryRequest) (registry : Registry)
     (response : RegistryResponse) : Prop :=
-  let isLookupCall : Prop := RegistryEndpoint config contractConfig routeKey request ∧ request.method = .get
+  let isLookupCall : Prop := RegistryEndpoint config contractConfig routeKey request ∧ request.method = "GET"
   let keyValid : Prop := ValidRouteKey config routeKey
   let found : Prop :=
     match registry routeKey with
@@ -93,7 +66,9 @@ def OtherRegistryCall (config : LhRegistryConfig) (contractConfig : LhRegistryCo
     (request : RegistryRequest) (response : RegistryResponse) : Prop :=
   let atRegistryHost : Prop := request.host.toLower = config.registryHost.val
   let knownEndpoint : Prop := ∃ routeKey, RegistryEndpoint config contractConfig routeKey request
-  atRegistryHost ∧ ¬ knownEndpoint → response.status = 404
+  let supportedMethod : Prop := request.method = "GET" ∨ request.method = "PUT"
+  let unsupportedCall : Prop := ¬ knownEndpoint ∨ ¬ supportedMethod
+  atRegistryHost ∧ unsupportedCall → response.status = 404
 
 /-<contract>GET c7.chat.sapi4.localhost:8080/messages?after=5 -> GET 127.0.0.1:51234/messages?after=5 with X-Sapi4-Corpora c7 and X-Sapi4-Service chat-/
 /-<contract>GET c7.chat.sapi4.localhost:8080/ with X-Sapi4-Corpora admin -> client value dropped and c7 sent-/
@@ -118,9 +93,5 @@ def ProxyCall (config : LhRegistryConfig) (registry : Registry) (routeKey : Rout
   proxied → resolved ∧ failureStatus ∧ forwarded
 
 /- IO -/
-
-structure LhRegistryHttp where
-  serveRegistry : RegistryRequest → IO RegistryResponse
-  serveProxied : HttpRequest → IO StatusCode
 
 end LhRegistry
