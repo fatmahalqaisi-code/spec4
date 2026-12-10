@@ -8,21 +8,25 @@ specs and signatures for controlling and structuring module development
 
 keep and commit module artifacts only inside `modules/`
 
-allowed: specifications contracts test specs TOML fixtures and declaration signatures
+allowed: specifications contracts executable Lean4 tests TOML fixtures and declaration signatures
 
 implementation belongs in a separate repository for each module
 
 use `spec4` skill to produce an html guide and copy implementation there by hand
 
-keep implementation files runnable tests build outputs and html guides outside this repository
+keep application implementation and html guides outside this repository
+
+keep build outputs untracked
 
 `flow/` and `skill/` contain workflow tooling
+
+`test-env/` contains shared Lean4 test helpers
 
 ## workflow
 
 1. step 1 defines module behavior types and schemas
 2. step 2 imports schemas and defines interface constraints
-3. step 3 generates executable Lean4 tests and TOML fixtures for module implementation repository
+3. step 3 generates executable Lean4 tests and TOML fixtures under `modules/`
 4. step 4 generates non-compilable signatures
 5. step 5 prepares implementation for manual placement in module repository
 
@@ -60,7 +64,7 @@ module may contain multiple files with 1:1 signature-to-implementation mapping
 
 use s1 s2 and s4 for module artifacts in this repository
 
-use s3 for executable Lean4 tests in module implementation repository
+use s3 for executable Lean4 tests under `modules/` importing shared `TestEnv` helpers
 
 ```text
 $spec4steps s1
@@ -87,6 +91,22 @@ implementation will be copied into target repository by hand
 ```
 
 use purs instead of hs for purescript
+
+## test environment
+
+shared helpers in [test-env](test-env/README.md) use Std HTTP LSpec and LeanWs
+
+run from repository root
+
+```text
+lake build
+lake test
+lake exe lh-registry-verify "<path-to-lh-registry-executable>"
+```
+
+`lake test` checks shared helpers
+
+module runners test real implementations from their separate repositories
 
 ## install
 

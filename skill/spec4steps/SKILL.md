@@ -24,7 +24,7 @@ accept `haskell` as `hs` and `purescript` as `purs`
 use established module and language choices or ask when unclear
 ask for stage when missing
 all tests runners and assertions are Lean4 regardless of implementation language
-keep executable tests in module implementation repository outside spec4
+keep module tests and fixtures under `modules/` and reuse root `test-env/` helpers
 
 ## load context
 

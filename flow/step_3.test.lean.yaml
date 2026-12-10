@@ -2,7 +2,7 @@ title: executable lean4 tests format
 prompt: |-
   * write executable `<Module>.test.lean` and TOML fixtures from steps 1 and 2
   * all test code runners and assertions must be Lean4 — no Haskell PureScript or JavaScript test suites
-  * place runnable tests in the module implementation repository outside spec4
+  * place module tests and fixtures under `modules/` and shared Lean4 helpers in root `test-env/`
   * follow these 7 rules
 rules:
   - number: 1
@@ -48,6 +48,8 @@ rules:
       * Haskell services use declared `localhost HTTP` or `remote HTTPS`
       * libraries use unit tests through public functions
       * OS-specific modules use target OS APIs and tools
+      * import `TestEnv` helpers for assertions HTTP websockets echo services and TOML fixtures
+      * reuse Std HTTP LSpec and LeanWs — add shared helpers only when needed
       * implement Lean4 setup real IO actions and cleanup against declared interfaces
       * provide required dependencies and exact build and run commands
       ! no target-language test framework or wrapper that delegates assertions to a non-Lean suite

@@ -47,7 +47,7 @@ rules:
   - number: 6
     title: verification and report
     instruction: |-
-      * after implementation a separate verification agent checks step 4 signatures and runs the existing step 3 Lean4 tests in the module implementation repository
+      * after implementation a separate verification agent checks step 4 signatures and runs existing step 3 Lean4 tests from spec4 against the module implementation
       ! all test code runners and assertions remain Lean4 — no generating or translating tests into Haskell PureScript or JavaScript
       ! implementation agent must not read tests fixtures or expected results
       * report passed / total failed skipped and mismatches against steps 1 and 2
