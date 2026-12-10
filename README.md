@@ -62,6 +62,8 @@ module may contain multiple files with 1:1 signature-to-implementation mapping
 
 `spec4steps` selects workflow stage
 
+both skills follow [convo.md](skill/spec4/convo.md) for communication style
+
 use s1 s2 and s4 for module artifacts in this repository
 
 use s3 for executable Lean4 tests under `modules/` importing shared `TestEnv` helpers

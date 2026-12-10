@@ -5,6 +5,8 @@ description: Generate selected workflow stage — s1 Lean specs, s2 contracts, s
 
 # spec4steps
 
+read and follow [convo.md](../spec4/convo.md) before responding
+
 run requested stage using its yaml prompt
 independent of `spec4` — when both are requested deliver through its html guide without applying code or running tests
 
